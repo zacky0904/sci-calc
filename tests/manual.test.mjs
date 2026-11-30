@@ -8,7 +8,7 @@ import { Engine } from '../js/engine.js';
 import { Calc, plainText } from '../js/calc.js';
 import { draw } from '../js/lcd.js';
 import { FACE, OVER } from '../js/legends.js';
-import { step, ink, ghost, RISE, FALL, snapScale, snapShift, litSize } from '../js/panel.js';
+import { step, ink, ghost, RISE, FALL, snapScale, snapShift, litSize, ghostSize, ghostDot } from '../js/panel.js';
 
 const file = p => readFileSync(new URL(p, import.meta.url));
 initSync({ module: file('../vendor/numbat/numbat_wasm_bg.wasm') });
@@ -383,4 +383,15 @@ test('LCD dots are whole screen pixels at every size and zoom', () => {
   for (let n = 1; n < 12; n++) assert.ok(Math.abs(snapScale(n / dot, dot, 1) * dot - n) < 1e-9);
   assert.equal(snapScale(0.1, dot, 1), 0.1); // far too small: no whole pitch
   assert.deepEqual([1, 2, 3, 4, 8].map(litSize), [1, 2, 2, 3, 7]);
+});
+
+test('the background ghost is equally dark at every size and never a solid block', () => {
+  for (let pitch = 2; pitch <= 16; pitch++) {
+    assert.ok(ghostSize(pitch) < pitch && ghostSize(pitch) <= litSize(pitch));
+    for (let c = 0; c <= 10; c++) {
+      const dot = ghostDot(ghost(c), pitch), average = dot * (ghostSize(pitch) / pitch) ** 2;
+      assert.ok(Math.abs(average - ghostDot(ghost(c), 8) * (7 / 8) ** 2) < 1e-12);
+      assert.ok(dot < ink(c) * 0.5, 'unlit dots stay much lighter than lit ones');
+    }
+  }
 });
