@@ -41,7 +41,10 @@ i { font-style: normal; }
   position: relative; width: 100%; height: 100%; padding: 26px 12px 9px; border-radius: 2px;
   background: linear-gradient(170deg, #d5e6e6, #c5dada); box-shadow: inset 0 3px 7px rgba(0, 0, 0, .35);
 }
-.lcd canvas { display: block; width: 100%; aspect-ratio: 96 / 31; image-rendering: pixelated; filter: drop-shadow(1px 1.5px .5px rgba(20, 40, 40, .28)); }
+/* 4 px per dot, then scaled to fit (342 px wide). The size before scaling must
+   be whole pixels: the browser rounds it, which would squeeze the dots.
+   No shadow or blur here: it would fall between the dots. */
+.lcd canvas { position: absolute; left: 12px; top: 26px; width: 384px; height: 124px; transform: scale(.890625); transform-origin: 0 0; image-rendering: pixelated; }
 .st { position: absolute; left: 12px; right: 12px; top: 8px; height: 14px; color: #14201f; font: 700 11px/14px "Arial Narrow", Arial, sans-serif; white-space: nowrap; }
 /* like the dots: quick to darken, slower to fade, never quite clear */
 .st span { position: absolute; top: 0; opacity: var(--ghost, 0); transition: opacity .28s ease-out; }

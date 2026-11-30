@@ -8,7 +8,7 @@ import { Engine } from '../js/engine.js';
 import { Calc, plainText } from '../js/calc.js';
 import { draw } from '../js/lcd.js';
 import { FACE, OVER } from '../js/legends.js';
-import { step, ink, ghost, RISE, FALL, snapScale, snapShift, litSize, ghostSize, ghostDot } from '../js/panel.js';
+import { step, ink, ghost, RISE, FALL, snapScale, snapShift, dotSize, ghostDot, Panel } from '../js/panel.js';
 
 const file = p => readFileSync(new URL(p, import.meta.url));
 initSync({ module: file('../vendor/numbat/numbat_wasm_bg.wasm') });
@@ -382,16 +382,30 @@ test('LCD dots are whole screen pixels at every size and zoom', () => {
   // a size that already fits exactly is kept
   for (let n = 1; n < 12; n++) assert.ok(Math.abs(snapScale(n / dot, dot, 1) * dot - n) < 1e-9);
   assert.equal(snapScale(0.1, dot, 1), 0.1); // far too small: no whole pitch
-  assert.deepEqual([1, 2, 3, 4, 8].map(litSize), [1, 2, 2, 3, 7]);
+  assert.deepEqual([1, 2, 3, 4, 8].map(dotSize), [1, 2, 2, 3, 7]);
 });
 
-test('the background ghost is equally dark at every size and never a solid block', () => {
+test('the background ghost is equally dark at every size', () => {
   for (let pitch = 2; pitch <= 16; pitch++) {
-    assert.ok(ghostSize(pitch) < pitch && ghostSize(pitch) <= litSize(pitch));
     for (let c = 0; c <= 10; c++) {
-      const dot = ghostDot(ghost(c), pitch), average = dot * (ghostSize(pitch) / pitch) ** 2;
+      const dot = ghostDot(ghost(c), pitch), average = dot * (dotSize(pitch) / pitch) ** 2;
       assert.ok(Math.abs(average - ghostDot(ghost(c), 8) * (7 / 8) ** 2) < 1e-12);
       assert.ok(dot < ink(c) * 0.5, 'unlit dots stay much lighter than lit ones');
     }
+  }
+});
+
+test('ghost, fading and lit dots are drawn in exactly the same place', () => {
+  for (let pitch = 1; pitch <= 12; pitch++) {
+    const rects = new Map();
+    const g = { clearRect() {}, fillRect(x, y, w, h) { rects.set(Math.floor(y / pitch) * 96 + Math.floor(x / pitch), [x % pitch, y % pitch, w, h].join()); } };
+    const panel = Object.create(Panel.prototype);
+    const level = new Float32Array(96 * 31), target = new Uint8Array(96 * 31);
+    level.fill(1, 0, 96); target.fill(1, 0, 96); // lit
+    level.fill(0.5, 96, 192); // fading; the rest are ghosts
+    Object.assign(panel, { g, level, target, pitch, lit: 0.9, base: 0.03, baseTarget: 0.03, stale: true });
+    panel.advance(16);
+    assert.equal(rects.size, 96 * 31);
+    assert.deepEqual([...new Set(rects.values())], [[0, 0, dotSize(pitch), dotSize(pitch)].join()]);
   }
 });

@@ -20,14 +20,13 @@ export function snapScale(max, dot, dpr) {
 // Moves a position (CSS pixels) so that the point offset pixels after it is on
 // a whole screen pixel.
 export const snapShift = (pos, offset, dpr) => Math.round((pos + offset) * dpr) / dpr - offset;
-// Lit part of a dot: a 1 pixel gap, or none when dots are too small for one.
-export const litSize = pitch => (pitch < 3 ? pitch : pitch - 1);
-// Unlit dots always keep a gap, or the background ghost becomes a solid block.
-export const ghostSize = pitch => Math.max(1, pitch - 1);
+// Drawn part of a dot, the same whether it is lit or a ghost: a 1 pixel gap,
+// or none when dots are too small for one.
+export const dotSize = pitch => (pitch < 3 ? pitch : pitch - 1);
 // Darkness of an unlit dot for a ghost of g. Small dots cover less of the LCD,
 // so they are darker: the background looks the same at every size. g is meant
 // for dots that cover (7/8)² of the area.
-export const ghostDot = (g, pitch) => g * (7 / 8) ** 2 * (pitch / ghostSize(pitch)) ** 2;
+export const ghostDot = (g, pitch) => g * (7 / 8) ** 2 * (pitch / dotSize(pitch)) ** 2;
 
 // Darkness of lit and unlit dots for a contrast of 0 (light) to 10 (dark).
 export const ink = contrast => 1 - 0.4 * (1 - contrast / 10) ** 2;
@@ -79,7 +78,7 @@ export class Panel {
   // Moves every dot on by dt ms, redraws what changed, and returns whether
   // anything is still changing.
   advance(dt) {
-    const { g, level, target, pitch } = this, lit = litSize(pitch), small = ghostSize(pitch);
+    const { g, level, target, pitch } = this, size = dotSize(pitch);
     if (this.base !== this.baseTarget) {
       const d = this.baseTarget - this.base;
       this.base = Math.abs(d) < 0.001 ? this.baseTarget : this.base + d * (1 - Math.exp(-dt / FALL));
@@ -96,13 +95,8 @@ export class Panel {
       if (moving) { level[i] = step(level[i], target[i], dt); if (level[i] !== target[i]) busy = true; }
       const x = (i % W) * pitch, y = Math.floor(i / W) * pitch;
       g.clearRect(x, y, pitch, pitch);
-      if (lit > small && level[i]) { // the part of a lit dot that has no ghost
-        g.globalAlpha = this.lit * level[i];
-        g.fillRect(x, y, lit, lit);
-        g.clearRect(x, y, small, small);
-      }
       g.globalAlpha = unlit + (this.lit - unlit) * level[i];
-      g.fillRect(x, y, small, small);
+      g.fillRect(x, y, size, size);
     }
     g.globalAlpha = 1;
     return busy;

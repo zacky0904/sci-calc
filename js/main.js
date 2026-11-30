@@ -85,15 +85,15 @@ function splash() {
   clearTimeout(splashTimer);
   splashTimer = setTimeout(() => { calc.splash = false; paint(); }, 1200);
 }
+// Size of a dot and where the dots start inside the body, before scaling.
+const at = canvas.getBoundingClientRect(), outer = body.getBoundingClientRect();
+const dots = { size: at.width / W, x: at.left - outer.left, y: at.top - outer.top };
 function fit() {
   fitted = layout();
   const dpr = devicePixelRatio, max = Math.min((innerWidth - 12) / body.offsetWidth, (innerHeight - 12) / body.offsetHeight, 1.5);
-  const k = snapScale(max, canvas.offsetWidth / W, dpr);
-  // where the LCD dots start inside the body
-  let x = 0, y = 0;
-  for (let el = canvas; el !== body; el = el.offsetParent) { x += el.offsetLeft; y += el.offsetTop; }
-  const left = snapShift((innerWidth - body.offsetWidth * k) / 2, x * k, dpr);
-  const top = snapShift((innerHeight - body.offsetHeight * k) / 2, y * k, dpr);
+  const k = snapScale(max, dots.size, dpr);
+  const left = snapShift((innerWidth - body.offsetWidth * k) / 2, dots.x * k, dpr);
+  const top = snapShift((innerHeight - body.offsetHeight * k) / 2, dots.y * k, dpr);
   root.style.transform = `translate(${left}px, ${top}px) scale(${k})`;
   panel.resize();
 }
