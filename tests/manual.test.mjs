@@ -7,6 +7,7 @@ import { initSync, Numbat, FormatType } from '../vendor/numbat/numbat_wasm.js';
 import { Engine } from '../js/engine.js';
 import { Calc, plainText } from '../js/calc.js';
 import { draw } from '../js/lcd.js';
+import { step, ink, ghost, RISE, FALL } from '../js/panel.js';
 
 const file = p => readFileSync(new URL(p, import.meta.url));
 initSync({ module: file('../vendor/numbat/numbat_wasm_bg.wasm') });
@@ -322,6 +323,33 @@ test('power off shows TTR, then a blank screen; ON starts again', () => {
   assert.equal(c.view().kind, 'off');
   keys(c, 'on A neg =');
   assert.equal(screen(c), '5');
+});
+test('LCD dots darken quickly, fade more slowly, and settle', () => {
+  assert.ok(RISE < FALL);
+  const on = step(0, 1, 50), off = 1 - step(1, 0, 50);
+  assert.ok(on > off && off > 0, 'still partly dark after 50 ms');
+  let v = 1;
+  for (let t = 0; t < 600; t += 16) v = step(v, 0, 16);
+  assert.equal(v, 0);
+  assert.equal(step(0.3, 1, Infinity), 1);
+  // the frame rate must not change the speed
+  let a = 1, b = 1;
+  for (let i = 0; i < 6; i++) a = step(a, 0, 16);
+  for (let i = 0; i < 12; i++) b = step(b, 0, 8);
+  assert.ok(Math.abs(a - b) < 1e-9);
+});
+test('every contrast step changes the display', () => {
+  for (let c = 0; c < 10; c++) assert.ok(ink(c + 1) > ink(c) && ghost(c + 1) > ghost(c));
+  assert.ok(ink(10) <= 1 && ghost(5) < 0.05 && ghost(10) < 0.25);
+});
+test('long input is marked on its own line', () => {
+  const c = new Calc(engine);
+  keys(c, '12345678901234567890');
+  assert.ok(draw(c.view(), false).info.less);
+  keys(c, '>'); // wraps to the beginning
+  const r = draw(c.view(), false);
+  assert.ok(r.info.more && !r.info.less);
+  assert.equal(r.px[4 * 96 + 94], 1, 'tip of the arrow');
 });
 test('input stops at 99 bytes', () => {
   const c = new Calc(engine);

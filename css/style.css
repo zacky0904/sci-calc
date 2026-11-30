@@ -41,12 +41,14 @@ i { font-style: normal; }
   position: relative; width: 100%; height: 100%; padding: 26px 12px 9px; border-radius: 2px;
   background: linear-gradient(170deg, #d5e6e6, #c5dada); box-shadow: inset 0 3px 7px rgba(0, 0, 0, .35);
 }
-.lcd canvas { display: block; width: 100%; height: 100%; opacity: var(--ink, 1); image-rendering: auto; filter: drop-shadow(1px 1.5px .5px rgba(20, 40, 40, .28)); }
-.lcd.off canvas, .lcd.off .st { opacity: 0; }
+.lcd canvas { display: block; width: 100%; height: 100%; image-rendering: auto; filter: drop-shadow(1px 1.5px .5px rgba(20, 40, 40, .28)); }
 .st { position: absolute; left: 12px; right: 12px; top: 8px; height: 14px; color: #14201f; font: 700 11px/14px "Arial Narrow", Arial, sans-serif; white-space: nowrap; }
-.st span { position: absolute; top: 0; }
+/* like the dots: quick to darken, slower to fade, never quite clear */
+.st span { position: absolute; top: 0; opacity: var(--ghost, 0); transition: opacity .28s ease-out; }
+.st span.on { opacity: var(--lit, 1); transition-duration: .12s; }
+@media (prefers-reduced-motion: reduce) { .st span, .st span.on { transition: none; } }
 .st .sq { top: 1px; width: 11px; height: 12px; border: 1.5px solid; border-radius: 2px; font-size: 9px; line-height: 9px; text-align: center; }
-.st .sm { font-size: 9px; }
+.st [data-i="Disp"] { font-size: 10px; }
 
 /* ---------- legends ---------- */
 .lg { width: 76px; height: 18px; display: flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap; font-size: 13px; line-height: 18px; letter-spacing: -.1px; }

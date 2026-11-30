@@ -23,6 +23,8 @@ art('θ', '.###./#...#/#...#/#####/#...#/#...#/.###.');
 art('∠', '...../...#./..#../..#../.#.../.#.../#####');
 art('▸', '#..../##.../###../####./###../##.../#....');
 art('◂', '....#/...##/..###/.####/..###/...##/....#');
+art('▷', '#..../##.../#.#../#..#./#.#../##.../#....');
+art('◁', '....#/...##/..#.#/.#..#/..#.#/...##/....#');
 art('→', '...../..#../...#./#####/...#./..#../.....');
 art('°', '.##../#..#./#..#./.##../...../...../.....');
 art('•', '...../...../.###./.###./.###./...../.....');
@@ -251,6 +253,10 @@ export function draw(v, blink = true) {
   info.less = ox > 0; info.more = probe.w - ox > W;
   const lines = v.lines || [];
   build((x, y, h) => { if (blink) cursor(p, x, y, h, ed); }).draw(p, -ox, probe.a - oy);
+  // ◁ ▷ on the input line: the expression goes on beyond the screen
+  const ay = Math.max(4, Math.min(H - 5, at ? at.y - oy : probe.a - oy));
+  if (info.less) { clear(0, ay - 4, 5, ay + 4); glyph('◁', 7).draw(p, 0, ay); }
+  if (info.more) { clear(W - 6, ay - 4, W - 1, ay + 4); glyph('▷', 7).draw(p, W - 5, ay); }
 
   if (v.entry) { clear(0, 20, W, H); entry(v.entry, H - 1); return { px, info }; }
   let bottom = H - 1;

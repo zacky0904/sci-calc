@@ -1,6 +1,6 @@
 // Service worker: makes the app installable and usable offline.
 // Bump VERSION whenever the cached files change so clients pick up the update.
-const VERSION = 'v6';
+const VERSION = 'v7';
 const CACHE = `calc-${VERSION}`;
 const CORE = [
   './',
@@ -16,6 +16,7 @@ const CORE = [
   './js/format.js',
   './js/tables.js',
   './js/lcd.js',
+  './js/panel.js',
   './numbat/fx991.nbt',
   './vendor/numbat/numbat_wasm.js',
   './vendor/numbat/numbat_wasm_bg.wasm',

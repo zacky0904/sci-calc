@@ -1,7 +1,8 @@
 import init, { Numbat, FormatType } from '../vendor/numbat/numbat_wasm.js';
 import { Engine } from './engine.js';
 import { Calc } from './calc.js';
-import { draw, W, H } from './lcd.js';
+import { draw } from './lcd.js';
+import { Panel, Status } from './panel.js';
 
 // ---- key legends ----
 // [id, face, yellow, pink, blue, extra class]; b: bracket around the pink (blue) or mode legend
@@ -57,35 +58,21 @@ function build(root) {
     <div class="dock l"></div><div class="dock r"></div>${h}</div>`;
 }
 
-// ---- status indicators ----
-const IND = [['S', 2, 'S', 1], ['A', 11, 'A', 1], ['M', 20, 'M'], ['STO', 27, 'STO'], ['RCL', 27, 'RCL'], ['STAT', 60, 'STAT'], ['CMPLX', 60, 'CMPLX'], ['MAT', 60, 'MAT'], ['VCT', 60, 'VCT'],
-  ['D', 60, 'D', 1, 1], ['R', 60, 'R', 1, 1], ['G', 60, 'G', 1, 1], ['FIX', 69, 'FIX'], ['SCI', 69, 'SCI'], ['Math', 76, 'Math'], ['down', 87, '▼'], ['up', 90.5, '▲'], ['Disp', 94, 'Disp']];
-function statusHTML(ind, info) {
-  const pos = { S: 1, A: 6, M: 11.5, STO: 16, RCL: 23.5, STAT: 32, CMPLX: 32, MAT: 32, VCT: 32, D: 58, R: 58, G: 58, FIX: 64, SCI: 70, Math: 76.5, down: 86, up: 89.5, Disp: 93 };
-  let h = IND.filter(([id]) => ind[id]).map(([id, , t, b]) => `<span class="${b ? 'sq' : ''}${id === 'Disp' ? ' sm' : ''}" style="left:${pos[id]}%">${t}</span>`).join('');
-  if (info.less) h += '<span style="left:50%">◁</span>';
-  if (info.more) h += '<span style="left:54%">▷</span>';
-  return h;
-}
-
 // ---- start ----
 const root = document.getElementById('app');
 build(root);
 const body = root.firstElementChild, canvas = root.querySelector('canvas'), status = root.querySelector('.st'), lcd = root.querySelector('.lcd');
-const DOT = 8;
-canvas.width = W * DOT; canvas.height = H * DOT;
-const g = canvas.getContext('2d');
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const panel = new Panel(canvas, () => calm.matches || document.hidden);
+const lamps = new Status(status);
 let calc = null, blink = true, lastKey = Date.now();
 
 function paint() {
   const v = calc.view(), { px, info } = draw(v, blink);
   calc.wide = info.wide;
-  g.clearRect(0, 0, canvas.width, canvas.height);
-  g.fillStyle = '#14201f';
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (px[y * W + x]) g.fillRect(x * DOT, y * DOT, DOT - 1, DOT - 1);
-  status.innerHTML = statusHTML(v.ind, info);
-  lcd.style.setProperty('--ink', 0.55 + calc.contrast * 0.09);
-  lcd.classList.toggle('off', v.kind === 'off');
+  const power = v.kind !== 'off';
+  panel.show(px, calc.contrast, power);
+  lamps.show(v.ind, calc.contrast, power);
 }
 function press(k) {
   if (!calc) return;
@@ -137,5 +124,5 @@ try {
   }, 500);
 } catch (e) {
   console.error(e);
-  status.innerHTML = '<span style="left:2%">Numbat failed to load. Open this page through a web server.</span>';
+  status.innerHTML = '<span class="on" style="left:0">Numbat failed to load. Open this page through a web server.</span>';
 }
