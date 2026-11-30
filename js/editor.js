@@ -126,7 +126,11 @@ export class Editor {
       const node = s.parent, x = node.slots.indexOf(s); let to = -1;
       if (node.k === 'frac') to = dir < 0 ? (x === 1 ? 0 : -1) : (x === 0 ? 1 : -1);
       if (node.k === 'mixed') to = dir < 0 ? (x === 2 ? 1 : -1) : (x === 1 ? 2 : -1);
-      if (node.k === 'integ' || node.k === 'sum') to = dir < 0 ? (x === 1 ? 2 : -1) : (x === 2 ? 1 : -1);
+      if (node.k === 'integ' || node.k === 'sum') {
+        // slots: 0 = f(x), 1 = lower limit, 2 = upper limit
+        to = dir < 0 ? (x === 2 ? -1 : 2) : (x === 1 ? -1 : 1);
+        if (to >= 0 && x === 0) { const t = node.slots[to]; this.cur = { s: t, i: t.length }; return true; }
+      }
       if (to >= 0) { const t = node.slots[to]; this.cur = { s: t, i: Math.min(this.cur.i, t.length) }; return true; }
       s = node.in;
     }

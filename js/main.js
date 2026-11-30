@@ -47,8 +47,12 @@ function build(root) {
     h += `<button class="arw ${id}" data-k="${id}" aria-label="${id}" style="left:${x - w / 2 - X0}px;top:${y - ht / 2 - Y0}px;width:${w}px;height:${ht}px"></button>`;
   }
   root.innerHTML = `<div class="body">
-    <div class="brand">NUMBAT</div><div class="model">fx-991ES PLUS</div><div class="sub">NATURAL DISPLAY</div>
-    <div class="solar"><i></i><i></i><i></i><i></i></div><div class="ed2">2nd edition</div>
+    <svg class="name" viewBox="0 0 160 76" role="img" aria-label="Numbat fx-991ES PLUS, natural display">
+      <text class="n1" x="80" y="23" textLength="102" lengthAdjust="spacingAndGlyphs">NUMBAT</text>
+      <text class="n2" x="80" y="52" textLength="117" lengthAdjust="spacingAndGlyphs">fx-991ES PLUS</text>
+      <text class="n3" x="80" y="70" textLength="143" lengthAdjust="spacingAndGlyphs">NATURAL DISPLAY</text>
+    </svg>
+    <div class="solar"><i></i></div><div class="ed2">2nd edition</div>
     <div class="bezel"><div class="lcd" role="img" aria-label="display"><div class="st"></div><canvas></canvas></div></div>
     <div class="arc l"></div><div class="arc r"></div>${h}</div>`;
 }

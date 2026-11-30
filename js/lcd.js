@@ -114,7 +114,11 @@ function slotBox(s, size, cur, mark) {
   const half = size === 9 ? 4 : size === 7 ? 3 : 2, list = [];
   let prev = null;
   for (let i = 0; i <= s.length; i++) {
-    if (cur && cur.s === s && cur.i === i) list.push({ w: i === s.length ? 2 : 0, a: half, b: half, draw: (p, x, y) => mark(x - (i === s.length ? 0 : 1), y, half) });
+    if (cur && cur.s === s && cur.i === i) {
+      // make room where the cursor would be hidden: at the end, at the left edge, before a template
+      const room = i === s.length || (i === 0 && !s.parent) || s[i].k !== 'c';
+      list.push({ w: room ? 3 : 0, a: half, b: half, draw: (p, x, y) => mark(room ? x : x - 1, y, half) });
+    }
     if (i < s.length) { const b = nodeBox(s[i], size, cur, mark, prev); list.push(b); prev = b; }
   }
   if (!list.length) return { w: 0, a: half, b: half, draw: () => {} };

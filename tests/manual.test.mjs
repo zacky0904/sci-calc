@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { initSync, Numbat, FormatType } from '../vendor/numbat/numbat_wasm.js';
 import { Engine } from '../js/engine.js';
 import { Calc, plainText } from '../js/calc.js';
+import { draw } from '../js/lcd.js';
 
 const file = p => readFileSync(new URL(p, import.meta.url));
 initSync({ module: file('../vendor/numbat/numbat_wasm_bg.wasm') });
@@ -146,6 +147,24 @@ run('integration, differentiation, sums', [
   ['S logab A ) + 1 > 1 ^ 5 =', '20'],
   [LINE + 'S logab A ) + 1 S ) 1 S ) 5 ) =', '20'],
 ]);
+
+run('moving between f(x) and the limits', [
+  ['integ A ) ^ 2 v 0 =', '2'],
+  ['integ A ) v 0 ^ 2 =', '2'],
+  ['integ A ) > 0 > 2 =', '2'],
+  ['integ ^ 2 v 0 < < A ) =', '2'],
+  ['integ A ) frac 2 ^ ^ 2 v 0 =', '1'],
+  ['S logab A ) ^ 5 v 1 =', '15'],
+  ['S logab A ) v 1 ^ 5 =', '15'],
+]);
+test('the cursor is visible in front of an integral', () => {
+  const c = new Calc(engine);
+  keys(c, 'integ 5 < <');
+  assert.equal(c.ed.cur.s, c.ed.root);
+  const on = draw(c.view(), true).px, off = draw(c.view(), false).px;
+  const dots = on.reduce((n, v, i) => n + (v && !off[i] ? 1 : 0), 0);
+  assert.equal(dots, 18); // the whole 2 × 9 bar
+});
 
 run('CALC and SOLVE', [
   ['3 A neg + A dms calc 5 = 10 =', '25'],
