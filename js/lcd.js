@@ -310,13 +310,24 @@ export function draw(v, blink = true) {
     return { px, info };
   }
 }
-// "TTR" in 16 × 19 dot letters, centred
+// The Taiwan Tech Racing logo for power off: a slanted block and two lines of
+// slanted text, in the proportions of img/ttr-logo.svg.
 function logo(p) {
-  const T = (x, y) => y < 4 || (x > 5 && x < 10);
-  const R = (x, y) => x < 4 || (x < 14 && (y < 4 || (y > 7 && y < 12))) || (x > 11 && y > 0 && y < 11) || (y > 11 && x >= y - 5 && x < y);
-  [T, T, R].forEach((on, i) => {
-    for (let y = 0; y < 19; y++) for (let x = 0; x < 16; x++) if (on(x, y)) p(18 + i * 22 + x, 6 + y);
-  });
+  const x0 = 2, y0 = 4, rows = 22;
+  for (let y = 0; y < rows; y++) {
+    const s = Math.round((rows - 1 - y) * 4.6 / (rows - 1));
+    for (let x = 0; x < 17; x++) p(x0 + s + x, y0 + y);
+  }
+  const write = (t, y) => {
+    let x = x0 + 28;
+    for (const ch of t) {
+      if (ch === ' ') { x += 4; continue; }
+      F7[ch].forEach((c, i) => { for (let j = 0; j < 7; j++) if ((c >> j) & 1) p(x + i + (j < 3 ? 1 : 0), y + j); });
+      x += 6;
+    }
+  };
+  write('TAIWAN TECH', y0);
+  write('RACING', y0 + rows - 7);
 }
 function cursor(p, x, y, h, ed) {
   if (ed.over) { for (let i = 0; i < 5; i++) p(x + 1 + i, y + h); return; }

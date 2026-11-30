@@ -1,12 +1,13 @@
 // Service worker: makes the app installable and usable offline.
 // Bump VERSION whenever the cached files change so clients pick up the update.
-const VERSION = 'v7';
+const VERSION = 'v8';
 const CACHE = `calc-${VERSION}`;
 const CORE = [
   './',
   './index.html',
   './manifest.webmanifest',
   './css/style.css',
+  './img/ttr-logo.svg',
   './js/main.js',
   './js/calc.js',
   './js/editor.js',

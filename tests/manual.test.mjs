@@ -309,7 +309,7 @@ test('STO and M+ keep the expression on screen', () => {
   keys(c, '10 * 5 mplus');
   assert.equal(plainText(c.view().input), '10×5M+');
 });
-test('power off shows TTR, then a blank screen; ON starts again', () => {
+test('power off shows the logo, then a blank screen; ON starts again', () => {
   const c = new Calc(engine);
   keys(c, '5 S rcl neg S ac');
   assert.equal(c.view().kind, 'splash');

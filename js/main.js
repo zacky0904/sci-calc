@@ -48,8 +48,8 @@ function build(root) {
     h += `<button class="arw ${id}" data-k="${id}" aria-label="${id}" style="left:${502 + dx - X0}px;top:${424 + dy - Y0}px;width:${w}px;height:${ht}px"></button>`;
   }
   root.innerHTML = `<div class="body">
-    <svg class="name" viewBox="0 0 160 76" role="img" aria-label="TTR fx-991ES PLUS, natural display">
-      <text class="n1" x="80" y="23" textLength="78" lengthAdjust="spacingAndGlyphs">TTR</text>
+    <img class="brand" src="img/ttr-logo.svg" alt="Taiwan Tech Racing" draggable="false">
+    <svg class="name" viewBox="0 0 160 76" role="img" aria-label="fx-991ES PLUS, natural display">
       <text class="n2" x="80" y="52" textLength="117" lengthAdjust="spacingAndGlyphs">fx-991ES PLUS</text>
       <text class="n3" x="80" y="70" textLength="143" lengthAdjust="spacingAndGlyphs">NATURAL DISPLAY</text>
     </svg>
