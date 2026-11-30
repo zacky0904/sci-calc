@@ -8,7 +8,7 @@ import { Engine } from '../js/engine.js';
 import { Calc, plainText } from '../js/calc.js';
 import { draw } from '../js/lcd.js';
 import { FACE, OVER } from '../js/legends.js';
-import { step, ink, ghost, RISE, FALL } from '../js/panel.js';
+import { step, ink, ghost, RISE, FALL, snapScale, snapShift, litSize } from '../js/panel.js';
 
 const file = p => readFileSync(new URL(p, import.meta.url));
 initSync({ module: file('../vendor/numbat/numbat_wasm_bg.wasm') });
@@ -366,4 +366,21 @@ test('input stops at 99 bytes', () => {
   const c = new Calc(engine);
   for (let i = 0; i < 120; i++) c.press('1');
   assert.equal(c.ed.bytes(), 99);
+});
+
+test('LCD dots are whole screen pixels at every size and zoom', () => {
+  const dot = 342 / 96;
+  for (const dpr of [1, 1.1, 1.25, 1.5, 1.75, 2, 2.625, 3]) {
+    for (let max = 0.3; max <= 1.5; max += 0.013) {
+      const k = snapScale(max, dot, dpr), pitch = k * dot * dpr;
+      assert.ok(k <= max + 1e-6 && Math.abs(pitch - Math.round(pitch)) < 1e-9 && pitch >= 1);
+      assert.ok((Math.round(pitch) + 1) / (dot * dpr) > max, 'the largest size that fits');
+      const at = (snapShift(max * 100, 55 * k, dpr) + 55 * k) * dpr;
+      assert.ok(Math.abs(at - Math.round(at)) < 1e-9);
+    }
+  }
+  // a size that already fits exactly is kept
+  for (let n = 1; n < 12; n++) assert.ok(Math.abs(snapScale(n / dot, dot, 1) * dot - n) < 1e-9);
+  assert.equal(snapScale(0.1, dot, 1), 0.1); // far too small: no whole pitch
+  assert.deepEqual([1, 2, 3, 4, 8].map(litSize), [1, 2, 2, 3, 7]);
 });

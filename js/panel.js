@@ -5,7 +5,23 @@
 import { W, H } from './lcd.js';
 
 export const RISE = 40, FALL = 95; // time constants in ms
-const DOT = 8;
+
+// ---- dots on whole screen pixels ----
+// Each dot takes a whole number of screen pixels (its pitch), so every dot and
+// gap is the same size and nothing is resampled. This only works when the page
+// scales the calculator by snapScale() and places it with snapShift().
+// dot: CSS pixels per dot before scaling; dpr: devicePixelRatio.
+
+// The largest scale up to max that gives a whole pitch.
+export function snapScale(max, dot, dpr) {
+  const pitch = Math.floor(max * dot * dpr + 1e-6);
+  return pitch < 1 ? max : pitch / (dot * dpr);
+}
+// Moves a position (CSS pixels) so that the point offset pixels after it is on
+// a whole screen pixel.
+export const snapShift = (pos, offset, dpr) => Math.round((pos + offset) * dpr) / dpr - offset;
+// Lit part of a dot: a 1 pixel gap, or none when dots are too small for one.
+export const litSize = pitch => (pitch < 3 ? pitch : pitch - 1);
 
 // Darkness of lit and unlit dots for a contrast of 0 (light) to 10 (dark).
 export const ink = contrast => 1 - 0.4 * (1 - contrast / 10) ** 2;
@@ -20,7 +36,7 @@ export function step(level, target, dt) {
 export class Panel {
   // still: () => true when animation should be skipped
   constructor(canvas, still = () => false) {
-    canvas.width = W * DOT; canvas.height = H * DOT;
+    this.canvas = canvas;
     this.g = canvas.getContext('2d');
     this.still = still;
     this.level = new Float32Array(W * H);
@@ -28,6 +44,17 @@ export class Panel {
     this.lit = 1; this.base = 0; this.baseTarget = 0;
     this.frame = 0; this.last = 0; this.stale = true;
     this.tick = this.tick.bind(this);
+    this.resize();
+  }
+  // Matches the canvas to its size on the screen. Call it after the size or
+  // devicePixelRatio changes.
+  resize() {
+    const pitch = Math.max(1, Math.round(this.canvas.getBoundingClientRect().width * devicePixelRatio / W));
+    if (pitch === this.pitch) return;
+    this.pitch = pitch;
+    this.canvas.width = W * pitch; this.canvas.height = H * pitch;
+    this.stale = true;
+    if (!this.frame) this.advance(0); // resizing cleared the canvas
   }
   // px: dots to show; power: false when the calculator is off
   show(px, contrast, power) {
@@ -46,7 +73,7 @@ export class Panel {
   // Moves every dot on by dt ms, redraws what changed, and returns whether
   // anything is still changing.
   advance(dt) {
-    const { g, level, target } = this;
+    const { g, level, target, pitch } = this, lit = litSize(pitch);
     if (this.base !== this.baseTarget) {
       const d = this.baseTarget - this.base;
       this.base = Math.abs(d) < 0.001 ? this.baseTarget : this.base + d * (1 - Math.exp(-dt / FALL));
@@ -60,10 +87,10 @@ export class Panel {
       const moving = level[i] !== target[i];
       if (!moving && !all) continue;
       if (moving) { level[i] = step(level[i], target[i], dt); if (level[i] !== target[i]) busy = true; }
-      const x = (i % W) * DOT, y = Math.floor(i / W) * DOT;
-      g.clearRect(x, y, DOT, DOT);
+      const x = (i % W) * pitch, y = Math.floor(i / W) * pitch;
+      g.clearRect(x, y, pitch, pitch);
       g.globalAlpha = this.base + (this.lit - this.base) * level[i];
-      g.fillRect(x, y, DOT - 1, DOT - 1);
+      g.fillRect(x, y, lit, lit);
     }
     g.globalAlpha = 1;
     return busy;

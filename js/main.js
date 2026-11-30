@@ -1,8 +1,8 @@
 import init, { Numbat, FormatType } from '../vendor/numbat/numbat_wasm.js';
 import { Engine } from './engine.js';
 import { Calc } from './calc.js';
-import { draw } from './lcd.js';
-import { Panel, Status } from './panel.js';
+import { draw, W } from './lcd.js';
+import { Panel, Status, snapScale, snapShift } from './panel.js';
 import { over, face } from './legends.js';
 
 // ---- keys ---- (what is printed on them is in legends.js)
@@ -59,7 +59,12 @@ const panel = new Panel(canvas, () => calm.matches || document.hidden);
 const lamps = new Status(status);
 let calc = null, blink = true, lastKey = Date.now();
 
+// Not every change of devicePixelRatio (browser zoom, another screen) sends a
+// resize event, so paint() also checks.
+const layout = () => [innerWidth, innerHeight, devicePixelRatio].join();
+let fitted = '';
 function paint() {
+  if (layout() !== fitted) fit();
   const v = calc.view(), { px, info } = draw(v, blink);
   calc.wide = info.wide;
   const power = v.kind !== 'off';
@@ -81,8 +86,16 @@ function splash() {
   splashTimer = setTimeout(() => { calc.splash = false; paint(); }, 1200);
 }
 function fit() {
-  const k = Math.min((innerWidth - 12) / body.offsetWidth, (innerHeight - 12) / body.offsetHeight, 1.5);
-  root.style.transform = `translate(-50%, -50%) scale(${k})`;
+  fitted = layout();
+  const dpr = devicePixelRatio, max = Math.min((innerWidth - 12) / body.offsetWidth, (innerHeight - 12) / body.offsetHeight, 1.5);
+  const k = snapScale(max, canvas.offsetWidth / W, dpr);
+  // where the LCD dots start inside the body
+  let x = 0, y = 0;
+  for (let el = canvas; el !== body; el = el.offsetParent) { x += el.offsetLeft; y += el.offsetTop; }
+  const left = snapShift((innerWidth - body.offsetWidth * k) / 2, x * k, dpr);
+  const top = snapShift((innerHeight - body.offsetHeight * k) / 2, y * k, dpr);
+  root.style.transform = `translate(${left}px, ${top}px) scale(${k})`;
+  panel.resize();
 }
 addEventListener('resize', fit);
 fit();

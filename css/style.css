@@ -11,7 +11,7 @@ body {
   background: radial-gradient(circle at 50% 30%, #d9dadb, #a9acaf); overflow: hidden; font-family: var(--sans);
   -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
 }
-#app { position: fixed; left: 50%; top: 50%; transform-origin: center; }
+#app { position: fixed; left: 0; top: 0; transform-origin: 0 0; } /* placed by fit() in main.js */
 i { font-style: normal; }
 
 /* ---------- body ---------- */
@@ -41,7 +41,7 @@ i { font-style: normal; }
   position: relative; width: 100%; height: 100%; padding: 26px 12px 9px; border-radius: 2px;
   background: linear-gradient(170deg, #d5e6e6, #c5dada); box-shadow: inset 0 3px 7px rgba(0, 0, 0, .35);
 }
-.lcd canvas { display: block; width: 100%; height: 100%; image-rendering: auto; filter: drop-shadow(1px 1.5px .5px rgba(20, 40, 40, .28)); }
+.lcd canvas { display: block; width: 100%; aspect-ratio: 96 / 31; image-rendering: pixelated; filter: drop-shadow(1px 1.5px .5px rgba(20, 40, 40, .28)); }
 .st { position: absolute; left: 12px; right: 12px; top: 8px; height: 14px; color: #14201f; font: 700 11px/14px "Arial Narrow", Arial, sans-serif; white-space: nowrap; }
 /* like the dots: quick to darken, slower to fade, never quite clear */
 .st span { position: absolute; top: 0; opacity: var(--ghost, 0); transition: opacity .28s ease-out; }
