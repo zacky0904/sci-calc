@@ -1,0 +1,55 @@
+name: Build Numbat WASM
+
+# Builds the unmodified numbat-wasm crate from a pinned Numbat commit.
+# Download the artifact and copy its files to vendor/numbat/.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/build-numbat.yml
+
+permissions:
+  contents: read
+
+env:
+  NUMBAT_TAG: v1.24.0
+  NUMBAT_COMMIT: 79046422203060e296da41c8c762c506200d2c93
+  RUSTUP_TOOLCHAIN: 1.90.0
+  WASM_PACK_VERSION: v0.15.1
+  WASM_PACK_SHA256: 410101009739b9d01c7d5affaaad6e9c9a24b4cba6791a4805db8e89b9bf7af2
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Fetch pinned Numbat source
+        run: |
+          git clone --depth 1 --branch "$NUMBAT_TAG" https://github.com/sharkdp/numbat.git numbat
+          test "$(git -C numbat rev-parse HEAD)" = "$NUMBAT_COMMIT"
+      - name: Install Rust
+        run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --target wasm32-unknown-unknown
+      - name: Install wasm-pack
+        run: |
+          name="wasm-pack-$WASM_PACK_VERSION-x86_64-unknown-linux-musl"
+          curl -fsSLO "https://github.com/wasm-bindgen/wasm-pack/releases/download/$WASM_PACK_VERSION/$name.tar.gz"
+          echo "$WASM_PACK_SHA256  $name.tar.gz" | sha256sum -c -
+          mkdir -p "$HOME/bin" && tar xzf "$name.tar.gz" --strip-components=1 -C "$HOME/bin" "$name/wasm-pack"
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+      - name: Build
+        working-directory: numbat/numbat-wasm
+        env:
+          RUSTFLAGS: --cfg getrandom_backend="wasm_js"
+        run: wasm-pack build --release --target=web --out-dir=pkg -- --locked
+      - name: Collect files
+        run: |
+          mkdir out
+          cp numbat/numbat-wasm/pkg/numbat_wasm.js numbat/numbat-wasm/pkg/numbat_wasm_bg.wasm out/
+          cp numbat/LICENSE-MIT numbat/LICENSE-APACHE out/
+          echo "numbat $NUMBAT_TAG $NUMBAT_COMMIT" > out/VERSION
+          (cd out && sha256sum numbat_wasm.js numbat_wasm_bg.wasm > SHA256SUMS && cat SHA256SUMS && ls -l)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: numbat-wasm
+          path: out/
+          if-no-files-found: error
