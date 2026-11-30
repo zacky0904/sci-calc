@@ -1,6 +1,8 @@
 :root {
   color-scheme: dark;
   --y: #d9c23c; --p: #e0639a; --b: #4aa6dc; --v: #9b8be0; --w: #e9e9e6;
+  /* concentric grooves over a brushed-metal sheen */
+  --metal: repeating-radial-gradient(circle, rgba(0, 0, 0, .3) 0 .7px, rgba(255, 255, 255, .13) 1.2px 1.7px, rgba(0, 0, 0, .3) 2.4px), conic-gradient(from 20deg, #58595b, #c9cacb 9%, #77787a 20%, #4b4c4e 34%, #8d8e90 45%, #d0d1d2 57%, #77787a 69%, #47484a 84%, #58595b);
   --sans: "Avenir Next", Avenir, "Nunito Sans", "Segoe UI", Helvetica, Arial, sans-serif;
 }
 * { box-sizing: border-box; }
@@ -76,15 +78,20 @@ button { border: 0; padding: 0; cursor: pointer; touch-action: manipulation; fon
 .key sup { font-size: .62em; align-self: flex-start; line-height: 1; }
 .key sub { font-size: .6em; align-self: flex-end; line-height: 1; }
 .key.fn {
-  font-size: 20px; border-radius: 7px 7px 10px 10px / 7px 7px 12px 12px;
+  font-size: 20px; border-radius: 6px; --corner: 14px 13px;
   background: linear-gradient(#202123, #0d0e0f 45%, #17181a);
   box-shadow: 0 0 0 1.5px #050505, 0 0 0 2.5px #4a4b4d, inset 0 1px 0 rgba(255, 255, 255, .24), inset 0 -2px 3px rgba(255, 255, 255, .08);
 }
 .key.num {
-  font-size: 34px; font-weight: 400; border-radius: 8px 8px 13px 13px / 8px 8px 15px 15px;
+  font-size: 34px; font-weight: 400; border-radius: 6.5px; --corner: 18px 17px;
   background: linear-gradient(#808285, #5c5e61 40%, #4c4e51);
   box-shadow: 0 0 0 2px #070707, 0 0 0 3px #454648, inset 0 2px 1px rgba(255, 255, 255, .34), inset 0 -3px 4px rgba(0, 0, 0, .34), inset 2px 0 2px rgba(255, 255, 255, .1), inset -2px 0 2px rgba(0, 0, 0, .2);
 }
+/* Only the outer corner of each key block is large (measured on the product photo). */
+.key:is([data-k="calc"], [data-k="inv"], [data-k="7"]) { border-top-left-radius: var(--corner); }
+.key:is([data-k="integ"], [data-k="logab"], [data-k="ac"]) { border-top-right-radius: var(--corner); }
+.key:is([data-k="rcl"], [data-k="0"]) { border-bottom-left-radius: var(--corner); }
+.key:is([data-k="mplus"], [data-k="eq"]) { border-bottom-right-radius: var(--corner); }
 .key.num[data-k="del"], .key.num[data-k="ac"], .key.num[data-k="ans"] { font-size: 25px; }
 .key.num[data-k="exp"] { font-size: 22px; }
 .key.num.grn { background: linear-gradient(#b3d94c, #8cbd26 45%, #7aab1c); }
@@ -95,23 +102,22 @@ button { border: 0; padding: 0; cursor: pointer; touch-action: manipulation; fon
 .key.num:active, .key.fn:active { transform: translateY(1px); filter: brightness(.8); }
 .rnd {
   width: 38px; height: 38px; border-radius: 50%;
-  /* concentric grooves over a brushed-metal sheen */
-  background: repeating-radial-gradient(circle, rgba(0, 0, 0, .3) 0 .7px, rgba(255, 255, 255, .13) 1.2px 1.7px, rgba(0, 0, 0, .3) 2.4px),
-    conic-gradient(from 20deg, #58595b, #c9cacb 9%, #77787a 20%, #4b4c4e 34%, #8d8e90 45%, #d0d1d2 57%, #77787a 69%, #47484a 84%, #58595b);
+  background: var(--metal);
   box-shadow: 0 0 0 1.5px #08080a, 0 2px 3px 1px rgba(0, 0, 0, .7), inset 0 1px 1px rgba(255, 255, 255, .5), inset 0 -2px 3px rgba(0, 0, 0, .6);
 }
 .pad {
-  width: 100px; height: 100px; border-radius: 50%;
-  background: radial-gradient(circle at 1px 1px, #3c3d40 1.2px, transparent 1.6px) 0 0 / 7px 7px, #141516;
-  box-shadow: inset 0 2px 5px #000, 0 0 0 1px #3c3d3f;
+  width: 114px; height: 86px; border-radius: 38px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='24'%3E%3Cpath d='M7 0V4L0 8V16L7 20V24M7 4L14 8V16L7 20' fill='none' stroke='%23505155' stroke-width='1.1'/%3E%3C/svg%3E") 50% 50% / 14px 24px, #111214;
+  box-shadow: inset 0 2px 5px #000, 0 0 0 1px #0c0c0d, 0 0 0 2px #3f4043;
 }
-.arw {
-  border-radius: 12px; background: linear-gradient(100deg, #77787a, #dcddde 35%, #8b8c8e 60%, #cfd0d1 85%, #737476);
-  box-shadow: 0 0 0 2px #0a0a0a, inset 0 1px 1px #fff9, inset 0 -2px 3px #0008;
-}
-.arw.up { border-radius: 13px 13px 9px 9px; } .arw.down { border-radius: 9px 9px 13px 13px; }
-.arw.left { border-radius: 15px 10px 10px 15px; } .arw.right { border-radius: 10px 15px 15px 10px; }
-.rnd:active, .arw:active { filter: brightness(.75); }
+.arw { background: none; filter: drop-shadow(0 0 .8px #000) drop-shadow(0 0 .8px #000) drop-shadow(0 2px 1.5px rgba(0, 0, 0, .7)); }
+.arw::before { content: ""; position: absolute; inset: 0; background: var(--metal); }
+.arw.up::before, .arw.down::before { clip-path: path("M9 0H27Q36 0 36 9V29Q36 33 33 36L22 46Q18 49.5 14 46L3 36Q0 33 0 29V9Q0 0 9 0Z"); }
+.arw.left::before, .arw.right::before { clip-path: path("M9 0H31Q35 0 38 3L48 13Q51.5 17 48 21L38 31Q35 34 31 34H9Q0 34 0 25V9Q0 0 9 0Z"); }
+.arw.down::before { transform: scaleY(-1); }
+.arw.right::before { transform: scaleX(-1); }
+.rnd:active { filter: brightness(.75); }
+.arw:active::before { filter: brightness(.75); }
 button:focus-visible { outline: 2px solid #ffd84a; outline-offset: 3px; }
 /* capsule-shaped recess around each pair of round buttons */
 .dock {

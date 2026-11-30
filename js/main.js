@@ -41,10 +41,10 @@ function build(root) {
     h += `<div class="lg top" style="left:${x - 40 - X0}px;top:${352 - Y0}px"><span class="${c}">${t}</span></div>`;
     h += `<button class="rnd" data-k="${id}" aria-label="${id}" style="left:${x - 19 - X0}px;top:${393 - 19 - Y0}px"></button>`;
   }
-  h += `<div class="pad" style="left:${502 - 50 - X0}px;top:${424 - 50 - Y0}px"></div>`;
-  for (const [id, x, y] of [['up', 502, 391], ['down', 502, 457], ['left', 456, 425], ['right', 549, 425]]) {
-    const v = id === 'up' || id === 'down', w = v ? 36 : 50, ht = v ? 44 : 34;
-    h += `<button class="arw ${id}" data-k="${id}" aria-label="${id}" style="left:${x - w / 2 - X0}px;top:${y - ht / 2 - Y0}px;width:${w}px;height:${ht}px"></button>`;
+  // cursor keys: each one narrows towards the centre of the pad (502, 424)
+  h += `<div class="pad" style="left:${502 - 57 - X0}px;top:${424 - 43 - Y0}px"></div>`;
+  for (const [id, dx, dy, w, ht] of [['up', -18, -54, 36, 48], ['down', -18, 6, 36, 48], ['left', -71, -17, 50, 34], ['right', 21, -17, 50, 34]]) {
+    h += `<button class="arw ${id}" data-k="${id}" aria-label="${id}" style="left:${502 + dx - X0}px;top:${424 + dy - Y0}px;width:${w}px;height:${ht}px"></button>`;
   }
   root.innerHTML = `<div class="body">
     <svg class="name" viewBox="0 0 160 76" role="img" aria-label="TTR fx-991ES PLUS, natural display">
