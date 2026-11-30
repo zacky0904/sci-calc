@@ -1,6 +1,6 @@
 // Service worker: makes the app installable and usable offline.
 // Bump VERSION whenever the cached files change so clients pick up the update.
-const VERSION = 'v9';
+const VERSION = 'v10';
 const CACHE = `calc-${VERSION}`;
 const CORE = [
   './',

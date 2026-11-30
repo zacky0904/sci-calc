@@ -86,8 +86,10 @@ button { border: 0; padding: 0; cursor: pointer; touch-action: manipulation; fon
 }
 .key.num {
   font-size: 34px; font-weight: 400; border-radius: 6.5px; --corner: 18px 17px;
-  background: linear-gradient(#808285, #5c5e61 40%, #4c4e51);
-  box-shadow: 0 0 0 2px #070707, 0 0 0 3px #454648, inset 0 2px 1px rgba(255, 255, 255, .34), inset 0 -3px 4px rgba(0, 0, 0, .34), inset 2px 0 2px rgba(255, 255, 255, .1), inset -2px 0 2px rgba(0, 0, 0, .2);
+  /* flat caps: no vertical shading, only a soft sideways sheen, a hairline
+     bevel and a thin black gap (colours sampled from the product photo) */
+  background: linear-gradient(100deg, #565656 22%, #5e5e5e 50%, #757575);
+  box-shadow: 0 0 0 1.5px #060606, inset 0 0 0 .8px rgba(255, 255, 255, .2);
 }
 /* Only the outer corner of each key block is large (measured on the product photo). */
 .key:is([data-k="calc"], [data-k="inv"], [data-k="7"]) { border-top-left-radius: var(--corner); }
@@ -96,7 +98,9 @@ button { border: 0; padding: 0; cursor: pointer; touch-action: manipulation; fon
 .key:is([data-k="mplus"], [data-k="eq"]) { border-bottom-right-radius: var(--corner); }
 .key.num[data-k="del"], .key.num[data-k="ac"], .key.num[data-k="ans"] { font-size: 25px; }
 .key.num[data-k="exp"] { font-size: 22px; }
-.key.num.grn { background: linear-gradient(#b3d94c, #8cbd26 45%, #7aab1c); }
+.key.num.grn { background: linear-gradient(100deg, #7b9c27 22%, #82a233 50%, #a3bc69); }
+/* the bottom row catches the light from above instead */
+.key.num:is([data-k="0"], [data-k="dot"], [data-k="exp"], [data-k="ans"], [data-k="eq"]) { background: linear-gradient(#707070, #565656 80%); }
 .key[data-k="frac"] .frc b { width: 11px; height: 7px; }
 .ig { font-size: 23px; line-height: 1; }
 .ss { display: inline-flex; flex-direction: column; font-size: 10px; line-height: 10px; }
