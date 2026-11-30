@@ -311,7 +311,7 @@ export function draw(v, blink = true) {
   }
 }
 // The Taiwan Tech Racing logo for power off: a slanted block and two lines of
-// slanted text, in the proportions of img/ttr-logo.svg.
+// slanted text, in the proportions of the original.
 function logo(p) {
   const x0 = 2, y0 = 4, rows = 22;
   for (let y = 0; y < rows; y++) {

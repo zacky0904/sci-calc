@@ -36,7 +36,6 @@ npm test
 | `js/calc.js` | 按鍵、模式與選單 |
 | `js/editor.js` | 自然書寫輸入的編輯器 |
 | `js/lcd.js` | 96×31 點矩陣螢幕與字型（字型為自行繪製） |
-| `img/ttr-logo.svg` | Taiwan Tech Racing 的 Logo（白色） |
 | `js/panel.js` | LCD 殘影：拖影、未亮點的底影，以及狀態列圖示 |
 
 BASE-N 的 and/or/xor/xnor/Not/Neg 是位元運算，Numbat 沒有這類功能，所以由 JavaScript 處理。
@@ -60,6 +59,6 @@ BASE-N 的 and/or/xor/xnor/Not/Neg 是位元運算，Numbat 沒有這類功能�
 
 - 本專案：MIT（見 `LICENSE`，原作者 gulaki）
 - Numbat：MIT 或 Apache-2.0（見 `vendor/numbat/LICENSE-MIT`、`LICENSE-APACHE`）
-- `img/ttr-logo.svg` 與關機畫面的 Logo 屬於 Taiwan Tech Racing，不在 MIT 授權範圍內
+- 關機畫面的 Logo 屬於 Taiwan Tech Racing，不在 MIT 授權範圍內
 
 CASIO 與 fx-991ES PLUS 是 CASIO COMPUTER CO., LTD. 的商標。
