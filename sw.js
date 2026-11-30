@@ -1,11 +1,24 @@
 // Service worker: makes the app installable and usable offline.
 // Bump VERSION whenever the cached files change so clients pick up the update.
-const VERSION = 'v1';
+const VERSION = 'v2';
 const CACHE = `calc-${VERSION}`;
 const CORE = [
   './',
   './index.html',
   './manifest.webmanifest',
+  './css/style.css',
+  './js/main.js',
+  './js/calc.js',
+  './js/editor.js',
+  './js/parser.js',
+  './js/engine.js',
+  './js/exact.js',
+  './js/format.js',
+  './js/tables.js',
+  './js/lcd.js',
+  './numbat/fx991.nbt',
+  './vendor/numbat/numbat_wasm.js',
+  './vendor/numbat/numbat_wasm_bg.wasm',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
@@ -40,8 +53,8 @@ self.addEventListener('fetch', e => {
     return;
   }
 
-  // Same-origin assets and Google Fonts: cache first, refresh in the background.
-  if (url.origin === location.origin || /fonts\.(googleapis|gstatic)\.com$/.test(url.hostname)) {
+  // Same-origin assets: cache first, refresh in the background.
+  if (url.origin === location.origin) {
     e.respondWith(
       caches.match(req).then(hit => {
         const net = fetch(req).then(res => {

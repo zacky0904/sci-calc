@@ -1,0 +1,182 @@
+# Calculator functions with the input ranges and rules of the
+# fx-991ES PLUS (2nd edition) user guide. Loaded on top of Numbat's prelude.
+
+fn fx_lim(vv: Scalar) -> Scalar =
+  if is_nan(vv) || abs(vv) >= 1e100 then error("Math ERROR")
+  else if abs(vv) < 1e-99 then 0
+  else vv
+
+fn fx_isint(vv: Scalar) -> Bool = abs(vv - round(vv)) < 1e-11
+fn fx_max(aa: Scalar, bb: Scalar) -> Scalar = if aa > bb then aa else bb
+
+# Sums that cancel leading digits are rounded to the 15 decimal digits the
+# operands carried, so that 0.1 + 0.2 - 0.3 is exactly 0.
+fn fx_quant(vv: Scalar, pp: Scalar) -> Scalar =
+  if abs(pp) > 200 then vv else round(vv * 10^pp) / 10^pp
+fn fx_add(aa: Scalar, bb: Scalar) -> Scalar =
+  if aa + bb == 0 then 0
+  else if abs(aa + bb) < 0.1 * fx_max(abs(aa), abs(bb))
+    then fx_quant(aa + bb, 14 - floor(log10(fx_max(abs(aa), abs(bb)))))
+  else aa + bb
+
+fn fx_div(aa: Scalar, bb: Scalar) -> Scalar =
+  if bb == 0 then error("Math ERROR") else fx_lim(aa / bb)
+
+# --- powers and roots ---
+fn fx_odd(vv: Scalar) -> Bool = mod(abs(round(vv)), 2) == 1
+fn fx_oddden(pp: Scalar, dd: Scalar) -> Scalar =
+  if dd > 999 then error("Math ERROR")
+  else if fx_isint(pp * dd) then dd
+  else fx_oddden(pp, dd + 2)
+fn fx_negpow(aa: Scalar, pp: Scalar, dd: Scalar) -> Scalar =
+  if fx_odd(pp * dd) then -(aa^pp) else aa^pp
+fn fx_pow(aa: Scalar, pp: Scalar) -> Scalar =
+  if aa == 0 then (if pp > 0 then 0 else error("Math ERROR"))
+  else if aa > 0 then fx_lim(aa^pp)
+  else if fx_isint(pp) then fx_lim(fx_negpow(-aa, round(pp), 1))
+  else fx_lim(fx_negpow(-aa, pp, fx_oddden(pp, 3)))
+fn fx_root(nn: Scalar, aa: Scalar) -> Scalar =
+  if nn == 0 then error("Math ERROR")
+  else if aa < 0 && fx_isint(nn) && fx_odd(nn) then -fx_lim((-aa)^(1 / nn))
+  else fx_pow(aa, 1 / nn)
+fn fx_sqrt(aa: Scalar) -> Scalar = if aa < 0 then error("Math ERROR") else sqrt(aa)
+fn fx_cbrt(aa: Scalar) -> Scalar =
+  if aa == 0 then 0 else if aa < 0 then -((-aa)^(1/3)) else aa^(1/3)
+
+# --- logarithms and exponentials ---
+fn fx_log(aa: Scalar) -> Scalar = if aa <= 0 then error("Math ERROR") else log10(aa)
+fn fx_ln(aa: Scalar) -> Scalar = if aa <= 0 then error("Math ERROR") else ln(aa)
+fn fx_logab(bb: Scalar, aa: Scalar) -> Scalar =
+  if bb <= 0 || bb == 1 || aa <= 0 then error("Math ERROR") else ln(aa) / ln(bb)
+fn fx_exp(aa: Scalar) -> Scalar = if aa > 230.2585092 then error("Math ERROR") else exp(aa)
+fn fx_ten(aa: Scalar) -> Scalar = if aa > 99.99999999 then error("Math ERROR") else 10^aa
+
+# --- trigonometry; qt is a quarter turn in the current angle unit ---
+fn fx_onaxis(qq: Scalar) -> Bool =
+  abs(qq - round(qq)) < 1e-13 * fx_max(1, abs(qq)) && (round(qq) != 0 || qq == 0)
+fn fx_quad(qq: Scalar) -> Scalar = round(qq) - 4 * floor(round(qq) / 4)
+fn fx_turn(xx: Scalar, qt: Scalar) -> Scalar =
+  if abs(xx / qt) >= 1e8 then error("Math ERROR") else xx / qt
+fn fx_sinq(qq: Scalar) -> Scalar =
+  if !fx_onaxis(qq) then sin(qq * pi / 2)
+  else if fx_quad(qq) == 1 then 1
+  else if fx_quad(qq) == 3 then -1
+  else 0
+fn fx_sin(xx: Scalar, qt: Scalar) -> Scalar = fx_sinq(fx_turn(xx, qt))
+fn fx_cosq(qq: Scalar) -> Scalar =
+  if !fx_onaxis(qq) then cos(qq * pi / 2)
+  else if fx_quad(qq) == 0 then 1
+  else if fx_quad(qq) == 2 then -1
+  else 0
+fn fx_cos(xx: Scalar, qt: Scalar) -> Scalar = fx_cosq(fx_turn(xx, qt))
+fn fx_tan(xx: Scalar, qt: Scalar) -> Scalar =
+  if fx_cos(xx, qt) == 0 then error("Math ERROR")
+  else if fx_sin(xx, qt) == 0 then 0
+  else tan(fx_turn(xx, qt) * pi / 2)
+fn fx_asin(aa: Scalar, qt: Scalar) -> Scalar =
+  if abs(aa) > 1 then error("Math ERROR") else asin(aa) / (pi / 2) * qt
+fn fx_acos(aa: Scalar, qt: Scalar) -> Scalar =
+  if abs(aa) > 1 then error("Math ERROR") else acos(aa) / (pi / 2) * qt
+fn fx_atan(aa: Scalar, qt: Scalar) -> Scalar = atan(aa) / (pi / 2) * qt
+fn fx_arg(re: Scalar, jm: Scalar, qt: Scalar) -> Scalar =
+  if re == 0 && jm == 0 then 0 else atan2(jm, re) / (pi / 2) * qt
+fn fx_hyp(aa: Scalar, bb: Scalar) -> Scalar = fx_lim(sqrt(aa^2 + bb^2))
+
+fn fx_sinh(aa: Scalar) -> Scalar = if abs(aa) > 230.2585092 then error("Math ERROR") else sinh(aa)
+fn fx_cosh(aa: Scalar) -> Scalar = if abs(aa) > 230.2585092 then error("Math ERROR") else cosh(aa)
+fn fx_tanh(aa: Scalar) -> Scalar = tanh(aa)
+fn fx_asinh(aa: Scalar) -> Scalar = if abs(aa) > 4.999999999e99 then error("Math ERROR") else asinh(aa)
+fn fx_acosh(aa: Scalar) -> Scalar =
+  if aa < 1 || aa > 4.999999999e99 then error("Math ERROR") else acosh(aa)
+fn fx_atanh(aa: Scalar) -> Scalar =
+  if abs(aa) > 9.999999999e-1 then error("Math ERROR") else atanh(aa)
+
+# --- integers and probability ---
+fn fx_fact(nn: Scalar) -> Scalar =
+  if !fx_isint(nn) || nn < -0.5 || nn > 69.5 then error("Math ERROR") else round(nn)!
+fn fx_prchk(nn: Scalar, rr: Scalar) -> Bool =
+  fx_isint(nn) && fx_isint(rr) && rr >= 0 && rr <= nn && nn < 1e10
+fn fx_perm(nn: Scalar, rr: Scalar, acc: Scalar) -> Scalar =
+  if acc >= 1e100 then error("Math ERROR")
+  else if rr <= 0 then acc
+  else fx_perm(nn - 1, rr - 1, acc * nn)
+fn fx_npr(nn: Scalar, rr: Scalar) -> Scalar =
+  if fx_prchk(nn, rr) then fx_perm(round(nn), round(rr), 1) else error("Math ERROR")
+fn fx_comb(nn: Scalar, rr: Scalar, kk: Scalar, acc: Scalar) -> Scalar =
+  if acc >= 1e100 then error("Math ERROR")
+  else if kk > rr then acc
+  else fx_comb(nn, rr, kk + 1, acc * (nn - rr + kk) / kk)
+fn fx_ncr(nn: Scalar, rr: Scalar) -> Scalar =
+  if !fx_prchk(nn, rr) then error("Math ERROR")
+  else if rr > nn - rr then round(fx_comb(round(nn), round(nn - rr), 1, 1))
+  else round(fx_comb(round(nn), round(rr), 1, 1))
+fn fx_ran() -> Scalar = floor(random() * 1000) / 1000
+fn fx_ranint(aa: Scalar, bb: Scalar) -> Scalar =
+  if !fx_isint(aa) || !fx_isint(bb) || aa >= bb || abs(aa) >= 1e10 || abs(bb) >= 1e10 || bb - aa >= 1e10
+    then error("Argument ERROR")
+    else round(aa) + floor(random() * (round(bb) - round(aa) + 1))
+
+# Rnd: half away from zero on the decimal value.
+fn fx_rhalf(vv: Scalar) -> Scalar = round(vv * (1 + 2e-15))
+fn fx_rndexp(aa: Scalar, pp: Scalar) -> Scalar =
+  if pp >= 0 then fx_rhalf(aa * 10^pp) / 10^pp else fx_rhalf(aa / 10^(-pp)) * 10^(-pp)
+fn fx_rndsig(aa: Scalar, nn: Scalar) -> Scalar =
+  if aa == 0 then 0 else fx_rndexp(aa, nn - 1 - floor(log10(abs(aa))))
+fn fx_rndfix(aa: Scalar, nn: Scalar) -> Scalar =
+  if abs(aa) >= 1e10 then fx_rndsig(aa, 10) else fx_rhalf(aa * 10^nn) / 10^nn
+
+fn fx_dms(dd: Scalar, mm: Scalar, ss: Scalar) -> Scalar = dd + mm / 60 + ss / 3600
+
+# Standard normal distribution (five decimals, as P, Q and R return).
+fn fx_nser(tt: Scalar, term: Scalar, kk: Scalar) -> Scalar =
+  if abs(term) < 1e-17 || kk > 400 then term
+  else term + fx_nser(tt, term * tt^2 / (2 * kk + 1), kk + 1)
+fn fx_cdf(tt: Scalar) -> Scalar =
+  if tt > 6 then 1 else if tt < -6 then 0
+  else 0.5 + exp(-(tt^2) / 2) / sqrt(2 * pi) * fx_nser(tt, tt, 1)
+fn fx_np(tt: Scalar) -> Scalar = round(fx_cdf(tt) * 1e5) / 1e5
+fn fx_nq(tt: Scalar) -> Scalar = round(abs(fx_cdf(tt) - 0.5) * 1e5) / 1e5
+fn fx_nr(tt: Scalar) -> Scalar = round((1 - fx_cdf(tt)) * 1e5) / 1e5
+
+# --- calculus helpers; ff is the expression in X ---
+fn fx_sum(ff: Fn[(Scalar) -> Scalar], lo: Scalar, hi: Scalar) -> Scalar =
+  if lo >= hi then ff(lo)
+  else fx_sum(ff, lo, floor((lo + hi) / 2)) + fx_sum(ff, floor((lo + hi) / 2) + 1, hi)
+
+# One Gauss-Kronrod (7,15) step, returned as the text: kronrod,gauss
+fn fx_pair(ff: Fn[(Scalar) -> Scalar], cc: Scalar, dd: Scalar) -> Scalar = ff(cc - dd) + ff(cc + dd)
+fn fx_gk(ff: Fn[(Scalar) -> Scalar], cc: Scalar, hh: Scalar) -> String =
+  "{kr:.17e},{ga:.17e}"
+  where y0 = ff(cc)
+    and y1 = fx_pair(ff, cc, hh * 0.991455371120812639)
+    and y2 = fx_pair(ff, cc, hh * 0.949107912342758525)
+    and y3 = fx_pair(ff, cc, hh * 0.864864423359769073)
+    and y4 = fx_pair(ff, cc, hh * 0.741531185599394440)
+    and y5 = fx_pair(ff, cc, hh * 0.586087235467691130)
+    and y6 = fx_pair(ff, cc, hh * 0.405845151377397167)
+    and y7 = fx_pair(ff, cc, hh * 0.207784955007898468)
+    and kr = hh * (0.209482141084727828 * y0 + 0.022935322010529225 * y1 + 0.063092092629978553 * y2 + 0.104790010322250184 * y3 + 0.140653259715525919 * y4 + 0.169004726639267903 * y5 + 0.190350578064785410 * y6 + 0.204432940075298892 * y7)
+    and ga = hh * (0.417959183673469388 * y0 + 0.129484966168869693 * y2 + 0.279705391489276668 * y4 + 0.381830050505118945 * y6)
+
+# --- statistics: sum of w * a^p * b^q ---
+fn fx_term(ww: Scalar, aa: Scalar, bb: Scalar, pp: Scalar, qq: Scalar) -> Scalar = ww * aa^pp * bb^qq
+fn fx_mom(ws: List<Scalar>, aa: List<Scalar>, bb: List<Scalar>, pp: Scalar, qq: Scalar) -> Scalar =
+  if is_empty(ws) then 0
+  else fx_term(head(ws), head(aa), head(bb), pp, qq) + fx_mom(tail(ws), tail(aa), tail(bb), pp, qq)
+
+# --- cubic x^3 + p x^2 + q x + r: one real root (the smallest when there are three) ---
+fn fx_cub(xx: Scalar, pp: Scalar, qq: Scalar, rr: Scalar) -> Scalar = ((xx + pp) * xx + qq) * xx + rr
+fn fx_cubd(xx: Scalar, pp: Scalar, qq: Scalar) -> Scalar = (3 * xx + 2 * pp) * xx + qq
+fn fx_cubn(xx: Scalar, pp: Scalar, qq: Scalar, rr: Scalar, kk: Scalar) -> Scalar =
+  if kk <= 0 || fx_cubd(xx, pp, qq) == 0 then xx
+  else if abs(fx_cub(xx, pp, qq, rr) / fx_cubd(xx, pp, qq)) <= 1e-16 * abs(xx) then xx
+  else fx_cubn(xx - fx_cub(xx, pp, qq, rr) / fx_cubd(xx, pp, qq), pp, qq, rr, kk - 1)
+fn fx_cubtop(pp: Scalar, qq: Scalar) -> Scalar =
+  if pp^2 - 3 * qq >= 0 then (-pp - sqrt(pp^2 - 3 * qq)) / 3 else -pp / 3
+fn fx_cubpick(pp: Scalar, qq: Scalar, rr: Scalar, bnd: Scalar, top: Scalar) -> Scalar =
+  if pp^2 - 3 * qq >= 0 && abs(fx_cub(top, pp, qq, rr)) < 1e-14 * bnd^3 then top
+  else if pp^2 - 3 * qq >= 0 && fx_cub(top, pp, qq, rr) > 0 then fx_cubn(-bnd, pp, qq, rr, 400)
+  else if fx_cub(-pp / 3, pp, qq, rr) >= 0 then fx_cubn(-bnd, pp, qq, rr, 400)
+  else fx_cubn(bnd, pp, qq, rr, 400)
+fn fx_cubroot(pp: Scalar, qq: Scalar, rr: Scalar) -> Scalar =
+  fx_cubpick(pp, qq, rr, 1 + fx_max(abs(pp), fx_max(abs(qq), abs(rr))), fx_cubtop(pp, qq))

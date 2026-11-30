@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Three Calculators",
-  "short_name": "Calculators",
-  "description": "Two-line, natural-display and graphing scientific calculators.",
+  "name": "Numbat 991ES",
+  "short_name": "991ES",
+  "description": "A scientific calculator with the fx-991ES PLUS key layout, powered by Numbat.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
