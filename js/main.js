@@ -54,7 +54,7 @@ function build(root) {
     </svg>
     <div class="solar"><i></i></div><div class="ed2">2nd edition</div>
     <div class="bezel"><div class="lcd" role="img" aria-label="display"><div class="st"></div><canvas></canvas></div></div>
-    <div class="arc l"></div><div class="arc r"></div>${h}</div>`;
+    <div class="dock l"></div><div class="dock r"></div>${h}</div>`;
 }
 
 // ---- status indicators ----

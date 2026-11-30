@@ -95,8 +95,10 @@ button { border: 0; padding: 0; cursor: pointer; touch-action: manipulation; fon
 .key.num:active, .key.fn:active { transform: translateY(1px); filter: brightness(.8); }
 .rnd {
   width: 38px; height: 38px; border-radius: 50%;
-  background: repeating-conic-gradient(rgba(255, 255, 255, .09) 0 3deg, rgba(0, 0, 0, .1) 3deg 7deg), conic-gradient(#8f9092, #d8d9da 12%, #77787a 25%, #b9babb 38%, #6d6e70 50%, #d4d5d6 62%, #7c7d7f 75%, #bcbdbe 88%, #8f9092);
-  box-shadow: 0 0 0 2px #0a0a0a, 0 0 0 3px #55565a, inset 0 1px 1px #fff8, inset 0 -2px 3px #0009;
+  /* concentric grooves over a brushed-metal sheen */
+  background: repeating-radial-gradient(circle, rgba(0, 0, 0, .3) 0 .7px, rgba(255, 255, 255, .13) 1.2px 1.7px, rgba(0, 0, 0, .3) 2.4px),
+    conic-gradient(from 20deg, #58595b, #c9cacb 9%, #77787a 20%, #4b4c4e 34%, #8d8e90 45%, #d0d1d2 57%, #77787a 69%, #47484a 84%, #58595b);
+  box-shadow: 0 0 0 1.5px #08080a, 0 2px 3px 1px rgba(0, 0, 0, .7), inset 0 1px 1px rgba(255, 255, 255, .5), inset 0 -2px 3px rgba(0, 0, 0, .6);
 }
 .pad {
   width: 100px; height: 100px; border-radius: 50%;
@@ -111,7 +113,12 @@ button { border: 0; padding: 0; cursor: pointer; touch-action: manipulation; fon
 .arw.left { border-radius: 15px 10px 10px 15px; } .arw.right { border-radius: 10px 15px 15px 10px; }
 .rnd:active, .arw:active { filter: brightness(.75); }
 button:focus-visible { outline: 2px solid #ffd84a; outline-offset: 3px; }
-.arc { top: 388px; height: 12px; border: 1px solid #55565a; border-top: 0; border-radius: 0 0 12px 12px; width: 62px; }
-.arc.l { left: 63px; } .arc.r { left: 326px; }
+/* capsule-shaped recess around each pair of round buttons */
+.dock {
+  top: 351px; width: 106px; height: 44px; border-radius: 22px;
+  background: linear-gradient(#111213, #1c1d1f 45%, #2b2c2f);
+  box-shadow: inset 0 2px 3px rgba(0, 0, 0, .85), inset 0 0 0 1px #0c0c0d, 0 0 0 1px #3f4043, 0 1.5px 0 1px #55565a;
+}
+.dock.l { left: 41px; } .dock.r { left: 304px; }
 .key .bx { width: .52em; height: .72em; margin-left: 2px; }
 .key .bx.o { background: none; border: 1.6px solid; }
