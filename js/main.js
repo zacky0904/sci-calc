@@ -3,43 +3,35 @@ import { Engine } from './engine.js';
 import { Calc } from './calc.js';
 import { draw } from './lcd.js';
 import { Panel, Status } from './panel.js';
+import { over, face } from './legends.js';
 
-// ---- key legends ----
-// [id, face, yellow, pink, blue, extra class]; b: bracket around the pink (blue) or mode legend
-const box = '<i class="bx"></i>', fr = '<i class="frc"><b></b><b></b></i>';
+// ---- keys ---- (what is printed on them is in legends.js)
 const FN = [
-  [470, [['calc', 'CALC', 'SOLVE', '='], ['integ', `<span class="ig">∫</span><span class="ss"><i>□</i><i>□</i></span>${box}`, `<span class="dd"><u>d</u>dx</span>${box}`, ':'], null, null,
-    ['inv', '<em>x</em><sup>-1</sup>', '<em>x!</em>'], ['logab', `log<sub>${box}</sub><i class="bx o"></i>`, `<span class="sg">Σ</span>${box}`]]],
-  [525, [['frac', fr, `${box}${fr}`], ['sqrt', `√${box}`, `<sup>3</sup>√${box}`], ['sq', '<em>x</em><sup>2</sup>', '<em>x</em><sup>3</sup>', '', 'DEC'],
-    ['pow', `<em>x</em><sup>${box}</sup>`, `<sup>▪</sup>√▫`, '', 'HEX'], ['log', 'log', `10<sup>${box}</sup>`, '', 'BIN'], ['ln', 'ln', `<em>e</em><sup>${box}</sup>`, '', 'OCT']]],
-  [580, [['neg', '(−)', '<span class="vi">∠</span>', '<q>A</q>'], ['dms', '<span class="dm">∘,,,</span>', '←', '<q>B</q>'], ['hyp', 'hyp', 'Abs', '<q>C</q>'],
-    ['sin', 'sin', 'sin<sup>-1</sup>', '<q>D</q>'], ['cos', 'cos', 'cos<sup>-1</sup>', '<q>E</q>'], ['tan', 'tan', 'tan<sup>-1</sup>', '<q>F</q>']]],
-  [636, [['rcl', 'RCL', 'STO'], ['eng', 'ENG', '←', '<span class="vi"><em>i</em></span>'], ['lp', '(', '%'], ['rp', ')', ',', 'X'],
-    ['sd', 'S⇔D', '<span class="ab">a<sup>b</sup>⁄<sub>c</sub>⇔<sup>d</sup>⁄<sub>c</sub></span>', 'Y'], ['mplus', 'M+', 'M−', 'M']]],
+  [470, ['calc', 'integ', null, null, 'inv', 'logab']],
+  [525, ['frac', 'sqrt', 'sq', 'pow', 'log', 'ln']],
+  [580, ['neg', 'dms', 'hyp', 'sin', 'cos', 'tan']],
+  [636, ['rcl', 'eng', 'lp', 'rp', 'sd', 'mplus']],
 ];
 const NUM = [
-  [708, [['7', '7', 'CONST'], ['8', '8', 'CONV'], ['9', '9', 'CLR'], ['del', 'DEL', 'INS', '', '', 'grn'], ['ac', 'AC', 'OFF', '', '', 'grn']]],
-  [775, [['4', '4', '<q>MATRIX</q>'], ['5', '5', '<q>VECTOR</q>'], ['6', '6', ''], ['mul', '×', '<em>n</em>P<em>r</em>'], ['div', '÷', '<em>n</em>C<em>r</em>']]],
-  [842, [['1', '1', '<q>STAT</q>'], ['2', '2', '<q class="v">CMPLX</q>'], ['3', '3', '<q class="b">BASE</q>'], ['add', '+', 'Pol'], ['sub', '−', 'Rec']]],
-  [910, [['0', '0', 'Rnd'], ['dot', '•', 'Ran#', 'RanInt'], ['exp', '×10<sup><em>x</em></sup>', '<em>π</em>', '<em>e</em>'], ['ans', 'Ans', 'DRG▸', '', '', 'w'], ['eq', '=', '']]],
+  [708, ['7', '8', '9', 'del', 'ac']],
+  [775, ['4', '5', '6', 'mul', 'div']],
+  [842, ['1', '2', '3', 'add', 'sub']],
+  [910, ['0', 'dot', 'exp', 'ans', 'eq']],
 ];
 // Positions are measured on a 1000 px product photo; the body starts at (277, 20).
 const X0 = 277, Y0 = 20;
-const LABEL = { calc: 'CALC', integ: 'integral', inv: 'x to the minus 1', logab: 'log base', frac: 'fraction', sqrt: 'square root', sq: 'x squared', pow: 'power', neg: 'negative', dms: 'degrees minutes seconds', lp: 'open parenthesis', rp: 'close parenthesis', sd: 'S⇔D', mplus: 'M plus', mul: 'multiply', div: 'divide', add: 'plus', sub: 'minus', dot: 'decimal point', exp: 'times 10 to the x', eq: 'equals' };
-function keyHTML([id, face, y = '', pink = '', blue = '', cls = ''], cx, cy, w, h, ly, kind) {
-  const st = `left:${cx - w / 2 - X0}px;top:${cy - h / 2 - Y0}px;width:${w}px;height:${h}px`;
-  const lg = `left:${cx - 38 - X0}px;top:${ly - 9 - Y0}px`;
-  return `<div class="lg ${kind}" style="${lg}">${y ? `<span class="y">${y}</span>` : ''}${pink ? `<span class="p">${pink}</span>` : ''}${blue ? `<span class="bl">${blue}</span>` : ''}</div>` +
-    `<button class="key ${kind} ${cls}" data-k="${id}" aria-label="${LABEL[id] || id}" style="${st}"><span>${face}</span></button>`;
-}
+const LABEL = { calc: 'CALC', integ: 'integral', inv: 'x to the minus 1', logab: 'log base', frac: 'fraction', sqrt: 'square root', sq: 'x squared', pow: 'power', neg: 'negative', dms: 'degrees minutes seconds', lp: 'open parenthesis', rp: 'close parenthesis', sd: 'S⇔D', rcl: 'RCL', eng: 'ENG', del: 'DEL', ac: 'AC', ans: 'Ans', mplus: 'M plus', mul: 'multiply', div: 'divide', add: 'plus', sub: 'minus', dot: 'decimal point', exp: 'times 10 to the x', eq: 'equals' };
 function build(root) {
   const FX = [342, 407, 472, 536, 600, 664], NX = [348, 426, 504, 581, 659];
-  let h = '';
-  for (const [cy, row] of FN) row.forEach((k, i) => { if (k) h += keyHTML(k, FX[i], cy, 53, 33, cy - 26, 'fn'); });
-  for (const [cy, row] of NUM) row.forEach((k, i) => { h += keyHTML(k, NX[i], cy, 64, 46, cy - 33, 'num'); });
-  const round = [['shift', 340, 'SHIFT', 'y'], ['alpha', 401, 'ALPHA', 'p'], ['mode', 603, 'MODE <i class="y">SETUP</i>', 'wh'], ['on', 665, 'ON', 'wh']];
-  for (const [id, x, t, c] of round) {
-    h += `<div class="lg top" style="left:${x - 40 - X0}px;top:${352 - Y0}px"><span class="${c}">${t}</span></div>`;
+  let legends = '', h = '';
+  const key = (id, cx, cy, w, ht, kind) => {
+    legends += over(id, cx - X0, cy - ht / 2 - Y0);
+    h += `<button class="key ${kind}${id === 'del' || id === 'ac' ? ' grn' : ''}" data-k="${id}" aria-label="${LABEL[id] || id}" style="left:${cx - w / 2 - X0}px;top:${cy - ht / 2 - Y0}px;width:${w}px;height:${ht}px">${face(id)}</button>`;
+  };
+  for (const [cy, row] of FN) row.forEach((id, i) => { if (id) key(id, FX[i], cy, 53, 33, 'fn'); });
+  for (const [cy, row] of NUM) row.forEach((id, i) => key(id, NX[i], cy, 64, 46, 'num'));
+  for (const [id, x] of [['shift', 340], ['alpha', 401], ['mode', 603], ['on', 665]]) {
+    legends += over(id, x - X0, 393 - Y0);
     h += `<button class="rnd" data-k="${id}" aria-label="${id}" style="left:${x - 19 - X0}px;top:${393 - 19 - Y0}px"></button>`;
   }
   // cursor keys: each one narrows towards the centre of the pad (502, 424)
@@ -55,7 +47,7 @@ function build(root) {
     </svg>
     <div class="solar"><i></i></div><div class="ed2">2nd edition</div>
     <div class="bezel"><div class="lcd" role="img" aria-label="display"><div class="st"></div><canvas></canvas></div></div>
-    <div class="dock l"></div><div class="dock r"></div>${h}</div>`;
+    <div class="dock l"></div><div class="dock r"></div>${legends}${h}</div>`;
 }
 
 // ---- start ----

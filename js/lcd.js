@@ -328,6 +328,9 @@ function logo(p) {
   };
   write('TAIWAN TECH', y0);
   write('RACING', y0 + rows - 7);
+  // ® after RACING, centred on that line
+  ['..#####..', '.#.....#.', '#..##...#', '#..#.#..#', '#..##...#', '#..#.#..#', '#..#.#..#', '.#.....#.', '..#####..']
+    .forEach((r, j) => [...r].forEach((c, i) => c === '#' && p(x0 + 69 + i, y0 + rows - 8 + j)));
 }
 function cursor(p, x, y, h, ed) {
   if (ed.over) { for (let i = 0; i < 5; i++) p(x + 1 + i, y + h); return; }

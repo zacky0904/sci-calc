@@ -36,6 +36,7 @@ npm test
 | `js/calc.js` | 按鍵、模式與選單 |
 | `js/editor.js` | 自然書寫輸入的編輯器 |
 | `js/lcd.js` | 96×31 點矩陣螢幕與字型（字型為自行繪製） |
+| `js/legends.js` | 按鍵上與按鍵上方的字樣和符號（SVG，座標量自產品照片） |
 | `js/panel.js` | LCD 殘影：拖影、未亮點的底影，以及狀態列圖示 |
 
 BASE-N 的 and/or/xor/xnor/Not/Neg 是位元運算，Numbat 沒有這類功能，所以由 JavaScript 處理。

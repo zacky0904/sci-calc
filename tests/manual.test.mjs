@@ -7,6 +7,7 @@ import { initSync, Numbat, FormatType } from '../vendor/numbat/numbat_wasm.js';
 import { Engine } from '../js/engine.js';
 import { Calc, plainText } from '../js/calc.js';
 import { draw } from '../js/lcd.js';
+import { FACE, OVER } from '../js/legends.js';
 import { step, ink, ghost, RISE, FALL } from '../js/panel.js';
 
 const file = p => readFileSync(new URL(p, import.meta.url));
@@ -323,6 +324,16 @@ test('power off shows the logo, then a blank screen; ON starts again', () => {
   assert.equal(c.view().kind, 'off');
   keys(c, 'on A neg =');
   assert.equal(screen(c), '5');
+});
+test('every key has its legend', () => {
+  const ids = [...readFileSync(new URL('../js/main.js', import.meta.url), 'utf8').matchAll(/^  \[\d+, \[(.*)\]\],$/gm)]
+    .flatMap(m => [...m[1].matchAll(/'(\w+)'/g)].map(x => x[1]));
+  assert.equal(ids.length, 42);
+  for (const id of ids) {
+    assert.ok(FACE[id], `nothing printed on ${id}`);
+    if (id !== '6' && id !== 'eq') assert.ok(OVER[id], `nothing printed above ${id}`);
+  }
+  assert.ok(!/NaN|undefined/.test(JSON.stringify([FACE, OVER])));
 });
 test('LCD dots darken quickly, fade more slowly, and settle', () => {
   assert.ok(RISE < FALL);
