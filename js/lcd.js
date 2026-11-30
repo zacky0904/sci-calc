@@ -103,7 +103,7 @@ const line = (p, x0, y0, x1, y1) => {
   for (let i = 0; i <= n; i++) p(Math.round(x0 + (x1 - x0) * i / n), Math.round(y0 + (y1 - y0) * i / n));
 };
 
-// cur: {s, i, kind}; mark(x, y, box) receives the cursor position while drawing
+// cur: {s, i, w, over} (see cursorOf); mark(x, y, h) receives the cursor position while drawing
 function slotBox(s, size, cur, mark) {
   if (!s.length && s.parent && s.parent.slots) {
     const h = size === 9 ? 3 : size === 7 ? 3 : 2, w = size === 5 ? 3 : 5;
@@ -118,8 +118,8 @@ function slotBox(s, size, cur, mark) {
   for (let i = 0; i <= s.length; i++) {
     if (cur && cur.s === s && cur.i === i) {
       // make room where the cursor would be hidden: at the end, at the left edge, before a template
-      const room = i === s.length || (i === 0 && !s.parent) || s[i].k !== 'c';
-      list.push({ w: room ? 3 : 0, a: half, b: half, draw: (p, x, y) => mark(room ? x : x - 1, y, half) });
+      const room = i === s.length || (!cur.over && ((i === 0 && !s.parent) || s[i].k !== 'c'));
+      list.push({ w: room ? Math.max(3, cur.w) : 0, a: half, b: half, draw: (p, x, y) => mark(room ? x : x - 1, y, half) });
     }
     if (i < s.length) { const b = nodeBox(s[i], size, cur, mark, prev); list.push(b); prev = b; }
   }
@@ -209,15 +209,16 @@ export function draw(v, blink = true) {
   const p = clip(0, W - 1);
   const clear = (x0, y0, x1, y1) => { for (let y = Math.max(0, y0); y <= Math.min(H - 1, y1); y++) for (let x = Math.max(0, x0); x <= Math.min(W - 1, x1); x++) px[y * W + x] = 0; };
   const invert = (x0, y0, x1, y1) => { for (let y = Math.max(0, y0); y <= Math.min(H - 1, y1); y++) for (let x = Math.max(0, x0); x <= Math.min(W - 1, x1); x++) px[y * W + x] ^= 1; };
+  const flip = (x, y) => invert(x, y, x, y);
   const right = (nodes, bottom, size = 9) => { const b = slotBox(nodes, size); b.draw(p, W + 1 - b.w, bottom - b.b); return b; };
 
-  const entry = (ed, bottom) => { // one-line editor, scrolled to keep the cursor visible
-    let cx = 0;
-    const probe = slotBox(ed.root, 9, ed.cur, x => { cx = x; });
-    probe.draw(() => {}, 0, 0);
-    const off = probe.w < W ? W - probe.w : Math.min(0, W - 4 - cx);
-    const b = slotBox(ed.root, 9, ed.cur, (x, y, h) => { if (blink) cursor(p, x, y, h, ed); });
-    b.draw(p, off, bottom - 4);
+  const entry = (ed, bottom, size = 9) => { // one-line editor, scrolled to keep the cursor visible
+    const cur = cursorOf(ed);
+    let at = null;
+    const b = slotBox(ed.root, size, cur, (x, y, h) => { at = { x, y, h }; });
+    b.draw(() => {}, 0, 0);
+    b.draw(p, Math.min(b.w < W ? W - b.w : 0, W - cur.w - at.x), bottom - (size === 9 ? 4 : 3));
+    if (blink) cursor(p, flip, at.x, at.y, at.h, ed);
   };
 
   switch (v.kind) {
@@ -236,7 +237,7 @@ export function draw(v, blink = true) {
   }
 
   // calculation screen
-  const size = 9, ed = v.ed, cur = ed ? ed.cur : null;
+  const size = 9, ed = v.ed, cur = ed ? cursorOf(ed) : null;
   let at = null;
   const build = mark => {
     const b = slotBox(v.input, size, cur, mark);
@@ -246,13 +247,17 @@ export function draw(v, blink = true) {
   probe.draw(() => {}, 0, probe.a);
   let ox = 0, oy = 0;
   if (at) {
-    if (at.x > W - 5) ox = Math.min(at.x - (W - 8), Math.max(0, probe.w - W + 1));
+    // keep the cursor on the screen and clear of ▷
+    const end = at.x + cur.w, long = probe.w > W;
+    if (end > (long ? W - 7 : W)) ox = Math.max(end - W, long ? Math.min(end - (W - 7), probe.w - W + 1) : 0);
+    if (at.x < 0) ox = at.x;
     if (at.y + at.h > H - 1) oy = at.y + at.h - (H - 1);
     if (at.y - at.h - oy < 0) oy = at.y - at.h;
   }
   info.less = ox > 0; info.more = probe.w - ox > W;
   const lines = v.lines || [];
-  build((x, y, h) => { if (blink) cursor(p, x, y, h, ed); }).draw(p, -ox, probe.a - oy);
+  build(() => {}).draw(p, -ox, probe.a - oy);
+  if (at && blink) cursor(p, flip, at.x - ox, at.y - oy, at.h, ed);
   // ◁ ▷ on the input line: the expression goes on beyond the screen
   const ay = Math.max(4, Math.min(H - 5, at ? at.y - oy : probe.a - oy));
   if (info.less) { clear(0, ay - 4, 5, ay + 4); glyph('◁', 7).draw(p, 0, ay); }
@@ -299,14 +304,7 @@ export function draw(v, blink = true) {
     invert(sx, sy - (sy > top ? 1 : 0), Math.min(sx + cw - 3, W - 3), sy + 5 - (g.r < rows - 1 ? 1 : 0));
     const vb = slotBox(g.ed ? g.ed.root : g.value, 7);
     clear(W - vb.w - 2, H - 7, W, H - 1);
-    if (g.ed) {
-      let cx = 0;
-      const b0 = slotBox(g.ed.root, 7, g.ed.cur, x => { cx = x; });
-      b0.draw(() => {}, 0, 0);
-      const off = b0.w < W ? W - b0.w : Math.min(0, W - 4 - cx);
-      clear(0, H - 7, W, H - 1);
-      slotBox(g.ed.root, 7, g.ed.cur, (x, y, h) => { if (blink) cursor(p, x, y, h, g.ed); }).draw(p, off, H - 4);
-    } else vb.draw(p, W + 1 - vb.w, H - 4);
+    if (g.ed) { clear(0, H - 7, W, H - 1); entry(g.ed, H - 1, 7); } else vb.draw(p, W + 1 - vb.w, H - 4);
     return { px, info };
   }
 }
@@ -332,8 +330,11 @@ function logo(p) {
   ['..#####..', '.#.....#.', '#..##...#', '#..#.#..#', '#..##...#', '#..#.#..#', '#..#.#..#', '.#.....#.', '..#####..']
     .forEach((r, j) => [...r].forEach((c, i) => c === '#' && p(x0 + 69 + i, y0 + rows - 8 + j)));
 }
-function cursor(p, x, y, h, ed) {
-  if (ed.over) { for (let i = 0; i < 5; i++) p(x + 1 + i, y + h); return; }
+// The cursor with its width in dots.
+const cursorOf = ed => ({ ...ed.cur, over: ed.over, w: ed.over ? 6 : ed.ins ? 5 : ed.bytes() >= 89 ? 4 : 2 });
+// The overwrite cursor inverts its dots, so it also shows on a lit character.
+function cursor(p, flip, x, y, h, ed) {
+  if (ed.over) { for (let i = 0; i < 5; i++) flip(x + 1 + i, y + h); return; }
   if (ed.bytes() >= 89) { for (let i = 0; i < 4; i++) for (let j = -h; j <= h; j++) p(x + i, y + j); return; }
   if (ed.ins) { for (let i = 0; i < 4; i++) for (let j = -i; j <= i; j++) p(x + 4 - i, y + j); return; }
   for (let j = -h; j <= h; j++) { p(x, y + j); p(x + 1, y + j); }

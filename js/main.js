@@ -87,7 +87,10 @@ function fit() {
 addEventListener('resize', fit);
 fit();
 
-root.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) press(b.dataset.k); });
+root.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return;
+  if (e.detail > 0) b.blur(); // after a click, Enter on the keyboard is =, not this key again
+  press(b.dataset.k);
+});
 const KM = { '+': 'add', '-': 'sub', '*': 'mul', '/': 'div', '(': 'lp', ')': 'rp', '^': 'pow', '.': 'dot', Enter: 'eq', '=': 'eq', Backspace: 'del', Delete: 'del', Escape: 'ac',
   ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
 addEventListener('keydown', e => {

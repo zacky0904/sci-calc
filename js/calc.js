@@ -51,7 +51,7 @@ export class Calc {
     this.ed = new Editor(); this.hist = []; this.hi = 0; this.last = null;
     this.shift = this.alpha = false; this.pend = null; this.res = null; this.multi = null; this.cq = null;
     this.statType = '1'; this.rows = []; this.stat = undefined; this.base = 10; this.grid = null;
-    this.tf = new Editor(); this.range = [1, 5, 1];
+    this.tf = new Editor(); this.range = [1, 5, 1]; this.newStat = false;
   }
   save() {
     if (!this.store) return;
@@ -115,7 +115,7 @@ export class Calc {
   }
 
   press(k) {
-    if (this.off) { if (k === 'on') { this.off = this.splash = false; this.ed.clear(); this.toEdit(); } return; }
+    if (this.off) { if (k !== 'on') return; this.off = this.splash = false; }
     const sh = this.shift, al = this.alpha;
     if (k === 'shift') { this.shift = !sh; this.alpha = false; return; }
     if (k === 'alpha') { this.alpha = !al; this.shift = false; return; }
@@ -124,7 +124,18 @@ export class Calc {
       if (!(e instanceof CalcError)) { console.error(e); e = new CalcError('Syntax'); }
       this.fail(e);
     }
+    this.settle();
     this.save();
+  }
+  // EQN, TABLE and the start of STAT have no calculation screen of their own,
+  // and a cell is being edited only while something is typed in it.
+  settle() {
+    const g = this.grid;
+    if (this.screen === 'grid' && g.ed && g.ed.empty()) g.ed = null;
+    if (this.screen !== 'calc') return;
+    if (this.mode === 'EQN') { if (g) this.screen = 'grid'; else this.enterMode('EQN'); }
+    if (this.mode === 'TABLE') { this.cq = null; this.phase = 'edit'; this.screen = 'func'; }
+    if (this.mode === 'STAT' && this.newStat) this.openTypes(true);
   }
   dispatch(k, sh, al) {
     if (k === 'on') {
@@ -146,6 +157,7 @@ export class Calc {
   fail(e, back) {
     this.err = { kind: e.kind, at: e.at };
     this.multi = null;
+    if (!back && (this.mode === 'EQN' || this.mode === 'TABLE')) back = () => { this.screen = 'calc'; }; // settle() goes on
     if (back) { this.err.back = back; this.screen = 'cellerr'; return; }
     this.screen = 'calc'; this.phase = 'error'; this.cq = null;
   }
@@ -567,7 +579,7 @@ export class Calc {
         });
       }
     }
-    if (sh && k === 'del') { ed.over = !ed.over; return; }
+    if (sh && k === 'del') { if (!this.math) ed.over = !ed.over; return; }
     if (sh && (k === '7' || (k === '8' && this.mode !== 'TABLE'))) {
       const back = this.screen;
       return k === '7' ? this.askCode('CONSTANT', n => ({ c: ['cst' + n, CONSTS[n - 1][0]] }), a => { this.screen = back; ed.ch(...a.c); })
@@ -692,8 +704,9 @@ export class Calc {
     this.screen = from;
     const reset = () => { // changing the display format clears history (and the TABLE function)
       this.hist = []; this.hi = 0;
+      for (const ed of [this.ed, this.tf, this.pe, this.grid && this.grid.ed]) if (ed) ed.over = ed.ins = false;
       if (this.mode === 'TABLE') { this.tf.clear(); this.screen = 'func'; }
-      if (this.screen === 'calc') { this.ed.clear(); this.ed.over = false; this.last = null; this.toEdit(); }
+      if (this.screen === 'calc') { this.ed.clear(); this.last = null; this.toEdit(); }
     };
     const io = v => { const was = s.io; s.io = v; if (was !== v) reset(); };
     const pages = [['1:MthIO 2:LineIO', '3:Deg   4:Rad', '5:Gra   6:Fix', '7:Sci   8:Norm'], ['1:ab/c  2:d/c', '3:CMPLX 4:STAT', '5:Disp  6:◂CONT▸']];
@@ -765,8 +778,10 @@ export class Calc {
 
   // ---- STAT ----
   openTypes(fresh) {
+    if (fresh) this.newStat = true;
     this.menuOf([['1:1-VAR 2:A+BX', '3:_+CX{^2} 4:ln X', '5:e^X   6:A•B^X', '7:A•X^B 8:1/X']], [8], i => {
       const t = STAT_TYPES[i], was = this.statType;
+      this.newStat = false;
       this.statType = t; this.stat = undefined;
       if (fresh || (was === '1') !== (t === '1')) this.rows = [];
       this.openGrid('stat');
@@ -1014,9 +1029,14 @@ export class Calc {
     if (b < a || st <= 0) return this.fail(new CalcError('Math'), back);
     const n = Math.floor((b - a) / st + 1e-9) + 1;
     if (n > 30) return this.fail(new CalcError('Insufficient MEM'), back);
-    const xs = this.eng.nums(Array.from({ length: n }, (_, i) => `fx_add(${numLit(a)}, ${i} * ${numLit(st)})`)).map(clean);
     const env = this.env();
-    let ys;
+    let xs, ys;
+    try {
+      xs = this.eng.nums(Array.from({ length: n }, (_, i) => `fx_add(${numLit(a)}, ${i} * ${numLit(st)})`)).map(clean);
+    } catch (e) {
+      if (!(e instanceof CalcError)) throw e;
+      return this.fail(e, back);
+    }
     try { ys = this.eng.many(this.fx, env, xs).map(clean); } catch (e) {
       if (!(e instanceof CalcError)) throw e;
       if (e.kind !== 'Math') return this.fail(e, back);
