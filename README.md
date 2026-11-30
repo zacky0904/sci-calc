@@ -1,4 +1,4 @@
-# Numbat 991ES
+# TTR 991ES
 
 以 [Numbat](https://github.com/sharkdp/numbat) 為計算核心、按鍵與操作邏輯依照 fx-991ES PLUS（2nd edition）的網頁計算機。
 Fork 自 [gulaki/sci-calc](https://github.com/gulaki/sci-calc)。這是非官方的個人專案，與 CASIO 無關。

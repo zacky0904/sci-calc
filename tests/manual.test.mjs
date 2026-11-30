@@ -308,6 +308,21 @@ test('STO and M+ keep the expression on screen', () => {
   keys(c, '10 * 5 mplus');
   assert.equal(plainText(c.view().input), '10×5M+');
 });
+test('power off shows TTR, then a blank screen; ON starts again', () => {
+  const c = new Calc(engine);
+  keys(c, '5 S rcl neg S ac');
+  assert.equal(c.view().kind, 'splash');
+  const { px } = draw(c.view());
+  assert.ok(px.some(Boolean));
+  for (let y = 0; y < 31; y++) assert.ok(!px[y * 96] && !px[y * 96 + 95], 'the logo is inside the screen');
+  c.splash = false; // what the page does after a moment
+  assert.equal(c.view().kind, 'off');
+  assert.ok(!draw(c.view()).px.some(Boolean));
+  keys(c, '1');
+  assert.equal(c.view().kind, 'off');
+  keys(c, 'on A neg =');
+  assert.equal(screen(c), '5');
+});
 test('input stops at 99 bytes', () => {
   const c = new Calc(engine);
   for (let i = 0; i < 120; i++) c.press('1');

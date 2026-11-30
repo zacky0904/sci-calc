@@ -47,8 +47,8 @@ function build(root) {
     h += `<button class="arw ${id}" data-k="${id}" aria-label="${id}" style="left:${x - w / 2 - X0}px;top:${y - ht / 2 - Y0}px;width:${w}px;height:${ht}px"></button>`;
   }
   root.innerHTML = `<div class="body">
-    <svg class="name" viewBox="0 0 160 76" role="img" aria-label="Numbat fx-991ES PLUS, natural display">
-      <text class="n1" x="80" y="23" textLength="102" lengthAdjust="spacingAndGlyphs">NUMBAT</text>
+    <svg class="name" viewBox="0 0 160 76" role="img" aria-label="TTR fx-991ES PLUS, natural display">
+      <text class="n1" x="80" y="23" textLength="78" lengthAdjust="spacingAndGlyphs">TTR</text>
       <text class="n2" x="80" y="52" textLength="117" lengthAdjust="spacingAndGlyphs">fx-991ES PLUS</text>
       <text class="n3" x="80" y="70" textLength="143" lengthAdjust="spacingAndGlyphs">NATURAL DISPLAY</text>
     </svg>
@@ -90,7 +90,16 @@ function paint() {
 function press(k) {
   if (!calc) return;
   lastKey = Date.now(); blink = true;
-  calc.press(k); paint();
+  const was = calc.off;
+  calc.press(k);
+  if (calc.off && !was) splash();
+  paint();
+}
+// The name shows for a moment when the power goes off, then the LCD is blank.
+let splashTimer = 0;
+function splash() {
+  clearTimeout(splashTimer);
+  splashTimer = setTimeout(() => { calc.splash = false; paint(); }, 1200);
 }
 function fit() {
   const k = Math.min((innerWidth - 12) / body.offsetWidth, (innerHeight - 12) / body.offsetHeight, 1.5);
@@ -123,7 +132,7 @@ try {
   root.dataset.ready = '1';
   paint();
   setInterval(() => {
-    if (!calc.off && Date.now() - lastKey > 600000) calc.off = true; // auto power off
+    if (!calc.off && Date.now() - lastKey > 600000) { calc.powerOff(); splash(); } // auto power off
     blink = !blink; paint();
   }, 500);
 } catch (e) {

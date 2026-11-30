@@ -39,7 +39,7 @@ export class Calc {
   }
   resetAll() {
     this.set = DEFAULTS(); this.clearMemory(); this.enter('COMP');
-    this.mats = {}; this.off = false;
+    this.mats = {}; this.off = this.splash = false;
   }
   clearMemory() {
     this.vars = {};
@@ -115,7 +115,7 @@ export class Calc {
   }
 
   press(k) {
-    if (this.off) { if (k === 'on') { this.off = false; this.ed.clear(); this.toEdit(); } return; }
+    if (this.off) { if (k === 'on') { this.off = this.splash = false; this.ed.clear(); this.toEdit(); } return; }
     const sh = this.shift, al = this.alpha;
     if (k === 'shift') { this.shift = !sh; this.alpha = false; return; }
     if (k === 'alpha') { this.alpha = !al; this.shift = false; return; }
@@ -133,12 +133,13 @@ export class Calc {
       if (this.mode === 'EQN' || this.mode === 'TABLE') this.enterMode(this.mode);
       return;
     }
-    if (sh && k === 'ac') { this.off = true; return; }
+    if (sh && k === 'ac') return this.powerOff();
     if (k === 'mode' && !al && this.screen !== 'msg') return sh ? this.openSetup() : this.openModes();
     if (sh && k === '9' && !['menu', 'confirm', 'msg'].includes(this.screen)) return this.openClr();
     const h = this['on_' + this.screen];
     return h.call(this, k, sh, al);
   }
+  powerOff() { this.off = this.splash = true; this.shift = this.alpha = false; this.pend = null; }
   toEdit() { this.screen = 'calc'; this.phase = 'edit'; this.multi = null; this.cq = null; this.grid = null; this.scroll = 0; this.sol = null; }
 
   // ---- errors ----
@@ -1051,7 +1052,7 @@ export class Calc {
     };
   }
   view() {
-    if (this.off) return { kind: 'off', ind: {} };
+    if (this.off) return { kind: this.splash ? 'splash' : 'off', ind: {} };
     const ind = this.indicators(), V = (kind, o) => ({ kind, ind, ...o });
     const menu = lines => V('menu', { lines: lines.map(chars), ind: this.screen === 'menu' ? { down: ind.down, up: ind.up } : ind });
     const error = kind => menu([kind === "Can't Solve" || kind === 'Insufficient MEM' || kind === 'Time Out' ? kind : kind + ' ERROR', '', '[AC]  :Cancel', '[◂][▸]:Goto']);

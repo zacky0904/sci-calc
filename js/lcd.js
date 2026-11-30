@@ -220,6 +220,7 @@ export function draw(v, blink = true) {
 
   switch (v.kind) {
     case 'off': return { px, info };
+    case 'splash': logo(p); return { px, info };
     case 'menu': v.lines.forEach((l, i) => slotBox(l, 7).draw(p, 0, 3 + i * 8)); return { px, info };
     case 'solved': {
       const b = slotBox(v.input, 9), up = Math.min(b.a, 5);
@@ -302,6 +303,14 @@ export function draw(v, blink = true) {
     } else vb.draw(p, W + 1 - vb.w, H - 4);
     return { px, info };
   }
+}
+// "TTR" in 16 × 19 dot letters, centred
+function logo(p) {
+  const T = (x, y) => y < 4 || (x > 5 && x < 10);
+  const R = (x, y) => x < 4 || (x < 14 && (y < 4 || (y > 7 && y < 12))) || (x > 11 && y > 0 && y < 11) || (y > 11 && x >= y - 5 && x < y);
+  [T, T, R].forEach((on, i) => {
+    for (let y = 0; y < 19; y++) for (let x = 0; x < 16; x++) if (on(x, y)) p(18 + i * 22 + x, 6 + y);
+  });
 }
 function cursor(p, x, y, h, ed) {
   if (ed.over) { for (let i = 0; i < 5; i++) p(x + 1 + i, y + h); return; }
