@@ -20,17 +20,22 @@ export function snapScale(max, dot, dpr) {
 // Moves a position (CSS pixels) so that the point offset pixels after it is on
 // a whole screen pixel.
 export const snapShift = (pos, offset, dpr) => Math.round((pos + offset) * dpr) / dpr - offset;
-// Drawn part of a dot, the same whether it is lit or a ghost: a 1 pixel gap,
-// or none when dots are too small for one.
-export const dotSize = pitch => (pitch < 3 ? pitch : pitch - 1);
-// Darkness of an unlit dot for a ghost of g. Small dots cover less of the LCD,
-// so they are darker: the background looks the same at every size. g is meant
-// for dots that cover (7/8)² of the area.
-export const ghostDot = (g, pitch) => g * (7 / 8) ** 2 * (pitch / dotSize(pitch)) ** 2;
+// The gap between dots should be 1/8 of the pitch, but a screen cannot draw
+// less than 1 pixel. Below a pitch of 8 the gap is still 1 pixel, with some of
+// the dot's ink in it (gapInk) so that strokes are not too thin. Dots too small
+// for a gap (a pitch below 3) are solid. Lit, fading and ghost dots all have
+// this same shape.
+export const dotSize = pitch => (pitch < 3 ? pitch : pitch - 1); // the fully inked part
+export const gapInk = pitch => (pitch < 3 ? 0 : Math.max(0, 1 - pitch / 8));
+// How much of its area a dot's ink covers.
+export const cover = pitch => ((dotSize(pitch) + gapInk(pitch)) / pitch) ** 2;
+// Darkness of an unlit dot for a ghost of g, so that the background is equally
+// dark at every size. g is meant for dots that cover (7/8)² of the area.
+export const ghostDot = (g, pitch) => g * (7 / 8) ** 2 / cover(pitch);
 
 // Darkness of lit and unlit dots for a contrast of 0 (light) to 10 (dark).
 export const ink = contrast => 1 - 0.4 * (1 - contrast / 10) ** 2;
-export const ghost = contrast => 0.0092 * 1.303 ** contrast;
+export const ghost = contrast => 0.0046 * 1.303 ** contrast;
 
 // One dot (0 = clear, 1 = dark) moving towards its target over dt ms.
 export function step(level, target, dt) {
@@ -78,7 +83,7 @@ export class Panel {
   // Moves every dot on by dt ms, redraws what changed, and returns whether
   // anything is still changing.
   advance(dt) {
-    const { g, level, target, pitch } = this, size = dotSize(pitch);
+    const { g, level, target, pitch } = this, size = dotSize(pitch), gap = gapInk(pitch);
     if (this.base !== this.baseTarget) {
       const d = this.baseTarget - this.base;
       this.base = Math.abs(d) < 0.001 ? this.baseTarget : this.base + d * (1 - Math.exp(-dt / FALL));
@@ -95,8 +100,15 @@ export class Panel {
       if (moving) { level[i] = step(level[i], target[i], dt); if (level[i] !== target[i]) busy = true; }
       const x = (i % W) * pitch, y = Math.floor(i / W) * pitch;
       g.clearRect(x, y, pitch, pitch);
-      g.globalAlpha = unlit + (this.lit - unlit) * level[i];
+      const dark = unlit + (this.lit - unlit) * level[i];
+      g.globalAlpha = dark;
       g.fillRect(x, y, size, size);
+      if (!gap) continue;
+      g.globalAlpha = dark * gap;
+      g.fillRect(x + size, y, 1, size);
+      g.fillRect(x, y + size, size, 1);
+      g.globalAlpha = dark * gap * gap;
+      g.fillRect(x + size, y + size, 1, 1);
     }
     g.globalAlpha = 1;
     return busy;

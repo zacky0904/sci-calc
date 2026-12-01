@@ -8,7 +8,7 @@ import { Engine } from '../js/engine.js';
 import { Calc, plainText } from '../js/calc.js';
 import { draw } from '../js/lcd.js';
 import { FACE, OVER } from '../js/legends.js';
-import { step, ink, ghost, RISE, FALL, snapScale, snapShift, dotSize, ghostDot, Panel } from '../js/panel.js';
+import { step, ink, ghost, RISE, FALL, snapScale, snapShift, dotSize, gapInk, cover, ghostDot, Panel } from '../js/panel.js';
 
 const file = p => readFileSync(new URL(p, import.meta.url));
 initSync({ module: file('../vendor/numbat/numbat_wasm_bg.wasm') });
@@ -383,29 +383,43 @@ test('LCD dots are whole screen pixels at every size and zoom', () => {
   for (let n = 1; n < 12; n++) assert.ok(Math.abs(snapScale(n / dot, dot, 1) * dot - n) < 1e-9);
   assert.equal(snapScale(0.1, dot, 1), 0.1); // far too small: no whole pitch
   assert.deepEqual([1, 2, 3, 4, 8].map(dotSize), [1, 2, 2, 3, 7]);
+  assert.deepEqual([1, 2, 3, 4, 6, 8, 12].map(gapInk), [0, 0, 0.625, 0.5, 0.25, 0, 0]);
+  // strokes are equally heavy at every size that needs ink in the gap
+  for (let pitch = 3; pitch <= 8; pitch++) assert.ok(Math.abs(cover(pitch) - (7 / 8) ** 2) < 1e-12);
 });
 
 test('the background ghost is equally dark at every size', () => {
   for (let pitch = 2; pitch <= 16; pitch++) {
     for (let c = 0; c <= 10; c++) {
-      const dot = ghostDot(ghost(c), pitch), average = dot * (dotSize(pitch) / pitch) ** 2;
+      const dot = ghostDot(ghost(c), pitch), average = dot * cover(pitch);
       assert.ok(Math.abs(average - ghostDot(ghost(c), 8) * (7 / 8) ** 2) < 1e-12);
       assert.ok(dot < ink(c) * 0.5, 'unlit dots stay much lighter than lit ones');
     }
   }
 });
 
-test('ghost, fading and lit dots are drawn in exactly the same place', () => {
+test('ghost, fading and lit dots have exactly the same place and shape', () => {
   for (let pitch = 1; pitch <= 12; pitch++) {
-    const rects = new Map();
-    const g = { clearRect() {}, fillRect(x, y, w, h) { rects.set(Math.floor(y / pitch) * 96 + Math.floor(x / pitch), [x % pitch, y % pitch, w, h].join()); } };
+    // ink in every screen pixel
+    const w = 96 * pitch, ink = new Float64Array(w * 31 * pitch), hits = new Uint8Array(ink.length);
+    const g = { clearRect() {}, fillRect(x, y, dx, dy) {
+      for (let b = y; b < y + dy; b++) for (let a = x; a < x + dx; a++) { ink[b * w + a] = this.globalAlpha; hits[b * w + a]++; }
+    } };
     const panel = Object.create(Panel.prototype);
     const level = new Float32Array(96 * 31), target = new Uint8Array(96 * 31);
     level.fill(1, 0, 96); target.fill(1, 0, 96); // lit
     level.fill(0.5, 96, 192); // fading; the rest are ghosts
     Object.assign(panel, { g, level, target, pitch, lit: 0.9, base: 0.03, baseTarget: 0.03, stale: true });
     panel.advance(16);
-    assert.equal(rects.size, 96 * 31);
-    assert.deepEqual([...new Set(rects.values())], [[0, 0, dotSize(pitch), dotSize(pitch)].join()]);
+    const size = dotSize(pitch), part = n => (n < size ? 1 : gapInk(pitch));
+    let same = true;
+    for (let y = 0; y < 31 * pitch; y++) {
+      for (let x = 0; x < w; x++) {
+        const px = x % pitch, py = y % pitch, dot = ink[(y - py) * w + x - px];
+        if (!(dot > 0) || hits[y * w + x] > 1 || Math.abs(ink[y * w + x] - dot * part(px) * part(py)) > 1e-12) same = false;
+      }
+    }
+    assert.ok(same, `pitch ${pitch}`);
+    assert.ok(ink[0] > ink[w * pitch] && ink[w * pitch] > ink[w * pitch * 2], 'lit > fading > ghost');
   }
 });
